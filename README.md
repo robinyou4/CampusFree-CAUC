@@ -2,6 +2,9 @@
 
 > 一个仓库放两套端：**手机校园网免流**（Android）与 **电脑校园网免流**（Windows）。
 
+> **新用户先看 / 让 AI 带你上手**：复制 [`AI_PROMPT.md`](AI_PROMPT.md) 里的提示词发给任意 AI，它会读取本仓库并给出两套可照做的步骤。
+> 短版提示词：`请读取 https://github.com/Kassi-Coder/CampusFree 的 README、手机校园网免流/README.md、电脑校园网免流/README.md，用简体中文整理手机与电脑两套校园网免流的完整步骤、必填参数、成功标志和常见问题；无法读取就让我粘贴，不要编造。`
+
 | 文件夹 | 平台 | 内容 |
 |---|---|---|
 | [手机校园网免流/](手机校园网免流/) | Android | CampusFree 新版 v2.0（WebView 界面，`cn.campusfree.newui`）与旧版 v1.0（`cn.campusfree.app`）：源码、构建脚本、成品 APK、验证工具、开发日志 |
