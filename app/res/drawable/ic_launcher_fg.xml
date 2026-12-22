@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 自适应图标前景层：电光轨道（主体落在中央 66dp 安全区内） -->
+    <!-- 开口轨道弧 -->
+    <path
+        android:pathData="M83.94,45.98 A31,31 0 1 1 62.02,24.06"
+        android:strokeColor="#C7E6FBFF"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round" />
+    <!-- 在线光点（缺口处） -->
+    <path
+        android:fillColor="#FFEAFBFF"
+        android:pathData="M73.2,32.1 A2.7,2.7 0 1 1 78.6,32.1 A2.7,2.7 0 1 1 73.2,32.1 Z" />
+    <!-- 圆角闪电 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60.01,31.67 Q60.50,27.50 57.68,30.61 L36.51,53.98 Q34.50,56.20 37.50,56.20 L48.80,56.20 Q50.20,56.20 50.01,57.59 L47.38,76.34 Q46.80,80.50 49.60,77.37 L71.50,52.84 Q73.50,50.60 70.50,50.60 L59.20,50.60 Q57.80,50.60 57.96,49.21 Z" />
+</vector>

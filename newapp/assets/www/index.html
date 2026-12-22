@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>校园网免流 · 新版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- SVG 图标精灵（统一 24 线性风格；页面内 <use href="#i-*"> 依赖这些 symbol 定义） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.8a15 15 0 0 1 19 0"/><path d="M5.6 12.3a10.5 10.5 0 0 1 12.8 0"/><path d="M8.7 15.8a6 6 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11V5.5a2 2 0 0 1 4 0V11"/><path d="M13 10.5a1.6 1.6 0 0 1 3.2 0V12"/><path d="M16.2 11.6a1.6 1.6 0 0 1 3.2.4V15a6 6 0 0 1-6 6h-1.2a6 6 0 0 1-4.8-2.4L4.2 15a1.7 1.7 0 0 1 2.6-2.1L9 15"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="12" width="6.5" height="4.5" rx="1.2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.8H11l-1 7.7 8.5-11.3H12l1-7.7Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 21.5s8-3.6 8-10V5.2L12 2 4 5.2V11.5c0 6.4 8 10 8 10Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 21.5s8-3.6 8-10V5.2L12 2 4 5.2V11.5c0 6.4 8 10 8 10Z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.5"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.8"/><path d="M12 12 16.6 7.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.6 2.8 19.4a1 1 0 0 0 .9 1.5h16.6a1 1 0 0 0 .9-1.5L12 3.6Z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 4 2c-.8.6-1.6 1.1-1.6 2.2"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10.2 9-7.2 9 7.2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.8Z"/><path d="M9.2 21v-6.2h5.6V21"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 2.8 2.5-2.8 2.5M12.5 14.8h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.6"/><path d="M15.5 8.5V6.4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9" rx="2.4"/><path d="M21.5 11v2"/><path d="m10.6 9.6-2 3h2.8l-2 3"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.3-6 4 12 2.7-8 1.5 2h4.5"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4.5V8h-3.5"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <div class="screen-scroll" id="screenScroll">
+<section class="view active" id="view-home">
+            <header class="page-head head-home">
+              <div>
+                <h1>校园网免流</h1>
+              </div>
+              <button class="round-btn" id="btnLogTop" type="button" title="运行日志" aria-label="打开运行日志"><svg class="ic"><use href="#i-terminal"/></svg></button>
+            </header>
+
+            <div class="hero" id="hero" data-tone="neutral">
+              <div class="hero-top">
+                <span class="hero-pill"><i class="dot"></i><span id="heroPill">待检测</span></span>
+                <span class="hero-time" id="heroTime">尚未检测</span>
+              </div>
+              <div class="hero-main">
+                <div class="hero-copy">
+                  <h2 id="heroTitle">等待检测</h2>
+                  <p id="heroDesc">验证流量是否经校园 IPv6 隧道发出。</p>
+                </div>
+                <div class="orbit" aria-hidden="true">
+                  <svg class="orbit-rings" viewBox="0 0 100 100">
+                    <circle class="ring" cx="50" cy="50" r="46"/>
+                    <circle class="ring ring-d" cx="50" cy="50" r="35"/>
+                    <circle class="arc" cx="50" cy="50" r="46"/>
+                    <circle class="core" cx="50" cy="50" r="23"/>
+                  </svg>
+                  <svg class="orbit-glyph" viewBox="0 0 24 24"><use id="orbitUse" href="#i-radar"/></svg>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div><small>当前 Wi-Fi</small><b id="mSsid">—</b></div>
+                <div><small>IPv6 默认路由</small><b id="mV6">—</b></div>
+                <div><small>WARP 隧道</small><b id="mVpn">—</b></div>
+              </div>
+            </div>
+
+            <button class="btn-check" id="btnCheck" type="button">
+              <span class="ic-wrap" id="btnCheckIcon"><svg class="ic"><use href="#i-radar"/></svg></span>
+              <span id="btnCheckText">检测免流状态</span>
+            </button>
+
+            <div class="btn-row">
+              <button class="btn-ghost" id="btnUsque" type="button"><svg class="ic"><use href="#i-pulse"/></svg><span id="btnUsqueText">打开 usque 并连接</span></button>
+            </div>
+
+            <div id="resultWrap" aria-live="polite"></div>
+
+            <button class="card prep-card" id="prepCard" type="button">
+              <div class="ring-wrap">
+                <svg viewBox="0 0 44 44" aria-hidden="true">
+                  <circle class="rp-track" cx="22" cy="22" r="18"/>
+                  <circle class="rp-bar" id="prepRing" cx="22" cy="22" r="18" stroke-dasharray="0 113.1"/>
+                </svg>
+                <b id="prepNum">0</b>
+              </div>
+              <div class="prep-copy">
+                <b id="prepTitle">首次使用准备</b>
+                <span id="prepSub">按 7 步引导完成配置</span>
+              </div>
+              <svg class="ic chev"><use href="#i-chevron"/></svg>
+            </button>
+
+            <div class="card row-card">
+              <div class="tile blue"><svg class="ic"><use href="#i-bolt"/></svg></div>
+              <div class="row-copy">
+                <b>自动模式</b>
+                <span id="autoSub">已开启 · 自动连接服务运行中</span>
+              </div>
+              <button class="switch" id="swAuto" type="button" role="switch" aria-checked="true" aria-label="自动模式"><i></i></button>
+            </div>
+
+            <div class="card list-card">
+              <div class="list-head">
+                <div>
+                  <b>校园网 Wi-Fi 名单</b>
+                  <span>仅名单内且 IPv6 可用的校园网会触发自动连接</span>
+                </div>
+                <button class="text-btn" id="btnEditList" type="button">编辑</button>
+              </div>
+              <div class="chips" id="ssidChips"></div>
+              <div class="list-edit" id="listEdit" hidden>
+                <input id="ssidInput" type="text" spellcheck="false" autocomplete="off" placeholder="多个 SSID 用逗号分隔" aria-label="校园网 Wi-Fi 名单">
+                <button class="text-btn" id="btnSaveList" type="button">保存</button>
+              </div>
+            </div>
+          </section>
+<section class="view" id="view-guide">
+            <header class="page-head">
+              <div>
+                <h1>使用引导</h1>
+                <p id="guideSub">按 7 步完成一次配置，之后全程自动</p>
+              </div>
+              <div class="g-count"><b id="guideCount">0</b><span id="guideTotal">/ 7 已完成</span></div>
+            </header>
+
+            <div class="g-bar"><i id="guideBar"></i></div>
+            <div class="stepper" id="stepper" role="tablist" aria-label="引导步骤"></div>
+            <div id="stepHost" aria-live="polite"></div>
+
+            <div class="step-nav">
+              <button class="btn-ghost" id="btnPrev" type="button"><svg class="ic"><use href="#i-arrow-left"/></svg><span>上一步</span></button>
+              <button class="btn-check compact" id="btnNext" type="button"><span id="btnNextText">下一步</span><svg class="ic"><use href="#i-arrow-right"/></svg></button>
+            </div>
+
+            <div class="card more-card">
+              <b>更多维护入口</b>
+              <div class="more-row">
+                <button class="chip-btn" id="btnBattery" type="button"><svg class="ic"><use href="#i-battery"/></svg>电池优化白名单</button>
+                <button class="chip-btn" id="btnVpnSet" type="button"><svg class="ic"><use href="#i-shield"/></svg>系统 VPN 设置</button>
+                <button class="chip-btn" id="btnWizard" type="button"><svg class="ic"><use href="#i-terminal"/></svg>首次设置向导</button>
+              </div>
+            </div>
+          </section>
+<section class="view" id="view-logs">
+            <header class="page-head">
+              <div>
+                <h1>运行日志</h1>
+              </div>
+              <button class="round-btn" id="btnCopyLog" type="button" title="复制日志" aria-label="复制日志"><svg class="ic"><use href="#i-copy"/></svg></button>
+            </header>
+            <div class="log-meta">
+              <span><i class="lm-dot" id="logMetaDot"></i><span id="logMetaText">服务运行中</span></span>
+              <span id="logCount">0 条</span>
+            </div>
+            <div class="log-box" id="logBox"></div>
+          </section>
+  </div>
+  <nav class="tabbar" aria-label="主导航">
+          <button class="tab active" data-tab="home" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-home"/></svg></span><span>总览</span></button>
+          <button class="tab" data-tab="guide" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-compass"/></svg></span><span>引导</span></button>
+          <button class="tab" data-tab="logs" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-terminal"/></svg></span><span>日志</span></button>
+        </nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

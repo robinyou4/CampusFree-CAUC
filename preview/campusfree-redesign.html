@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校园网免流 · 改版交互预览</title>
+<style>
+/* ============================================================
+   校园网免流 · 改版预览（独立原型，不修改原 APK）
+   ============================================================ */
+:root{
+  --ink:#0F1B33; --ink2:#44536A; --ink3:#7B889C;
+  --line:rgba(15,27,51,.07);
+  --brand:#2563EB; --brand2:#0EA5E9;
+  --ok:#059669; --bad:#DC2626; --warn:#D97706; --unk:#64748B;
+  --card-shadow:0 1px 2px rgba(15,27,51,.03), 0 14px 30px -24px rgba(15,27,51,.32);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  font-family:"Inter","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  color:#0B1630;
+  background-color:#EEF2F8;
+  background-image:
+    radial-gradient(rgba(148,163,184,.34) 1px, transparent 1.3px),
+    radial-gradient(1100px 560px at 6% -10%, #DCE8FF 0%, rgba(220,232,255,0) 60%),
+    radial-gradient(900px 540px at 100% 0%, #D3F0F4 0%, rgba(211,240,244,0) 55%);
+  background-size:24px 24px, auto, auto;
+  background-attachment:fixed;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font-family:inherit}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;overflow:visible}
+
+/* ---------------- 外层页面 ---------------- */
+.topbar{max-width:1200px;margin:0 auto;padding:22px 30px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,#2563EB,#06B6D4);display:grid;place-items:center;color:#fff;box-shadow:0 10px 20px -10px rgba(37,99,235,.7);flex-shrink:0}
+.brand-mark .ic{width:20px;height:20px;stroke-width:2}
+.brand-name{display:flex;flex-direction:column;line-height:1.28;min-width:0}
+.brand-name b{font-size:15px;font-weight:700;letter-spacing:.01em}
+.brand-name span{font-size:11.5px;color:#6B7A90;font-weight:500}
+.badge-ro{font-size:11.5px;font-weight:600;color:#0F766E;background:rgba(204,251,241,.72);border:1px solid rgba(45,212,191,.35);padding:6px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+.badge-ro i{width:6px;height:6px;border-radius:50%;background:#14B8A6}
+
+.stage{max-width:1200px;margin:0 auto;padding:26px 30px 56px;display:grid;grid-template-columns:minmax(300px,390px) 1fr;gap:44px;align-items:start}
+.panel{padding-top:6px;min-width:0}
+.eyebrow{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.16em;color:#2563EB}
+.panel h1{margin:0;font-size:31px;line-height:1.28;font-weight:800;letter-spacing:-.02em;color:#0B1630}
+.panel h1 em{font-style:normal;background:linear-gradient(100deg,#2563EB 10%,#0891B2 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:14px 0 0;font-size:13.5px;line-height:1.78;color:#4B5B72}
+.pblock{margin-top:26px}
+.pblock h2{margin:0 0 11px;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#7B8AA0}
+
+.scene-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.scene{display:flex;gap:9px;align-items:flex-start;text-align:left;padding:11px 11px 10px;border-radius:14px;border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.7);cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;min-width:0}
+.scene:hover{background:#fff;border-color:rgba(37,99,235,.35);transform:translateY(-1px)}
+.scene.active{background:#fff;border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.11), 0 12px 22px -18px rgba(37,99,235,.7)}
+.scene-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;background:#94A3B8}
+.scene-dot.ok{background:#10B981}.scene-dot.warn{background:#F59E0B}.scene-dot.bad{background:#EF4444}.scene-dot.unk{background:#64748B}
+.scene b{display:block;font-size:12.6px;font-weight:700;color:#0F1B33;margin-bottom:2px;line-height:1.4}
+.scene small{display:block;font-size:11px;line-height:1.5;color:#6B7A90}
+.scene-hint{margin:10px 2px 0;font-size:12px;line-height:1.68;color:#5B6B82;min-height:40px}
+
+.jump-row{display:flex;gap:8px;flex-wrap:wrap}
+.jump-row button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);color:#33455F;font-size:12.2px;font-weight:600;cursor:pointer;transition:.18s}
+.jump-row button .ic{width:15px;height:15px;color:#5B7BA8}
+.jump-row button:hover{border-color:rgba(37,99,235,.35);color:#1D4ED8;background:#fff}
+
+.scope{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.scope li{position:relative;padding-left:19px;font-size:12.6px;line-height:1.7;color:#44536A}
+.scope li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:2px;background:#2563EB}
+.scope li b{color:#0B1630;font-weight:700}
+.scope code{font:600 11.3px "Cascadia Mono","JetBrains Mono",Consolas,monospace;background:#E6EDF8;color:#1D4ED8;padding:1px 5px;border-radius:5px}
+
+.phone-col{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
+.phone-caption{font-size:11.5px;color:#7B8AA0;letter-spacing:.02em}
+
+/* ---------------- 手机外壳 ---------------- */
+.phone{
+  width:413px;height:858px;padding:10px;border-radius:54px;flex-shrink:0;position:relative;
+  background:linear-gradient(160deg,#1C2536 0%,#080C16 52%,#111827 100%);
+  box-shadow:0 54px 96px -44px rgba(15,30,70,.6), 0 20px 36px -24px rgba(15,30,70,.45), inset 0 1px 1px rgba(255,255,255,.24), inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.phone::before{content:"";position:absolute;right:-2px;top:178px;width:2px;height:66px;border-radius:2px;background:rgba(255,255,255,.14)}
+.phone::after{content:"";position:absolute;left:-2px;top:150px;width:2px;height:40px;border-radius:2px;background:rgba(255,255,255,.1);box-shadow:0 54px 0 rgba(255,255,255,.1)}
+.phone-screen{width:100%;height:100%;border-radius:44px;background:#F3F6FB;overflow:hidden;display:flex;flex-direction:column;position:relative;isolation:isolate}
+.punch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;background:#0A1020;z-index:12;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.06)}
+
+.statusbar{flex-shrink:0;height:38px;display:flex;align-items:center;justify-content:space-between;padding:5px 24px 0;color:#0F1B33;position:relative;z-index:11}
+.sb-time{font-size:12.5px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.sb-icons{display:flex;align-items:center;gap:5px;color:#0F1B33}
+.sb-icons svg{display:block}
+
+.screen-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 18px 24px;scrollbar-width:none}
+.screen-scroll::-webkit-scrollbar{display:none}
+.view{display:none}
+.view.active{display:block;animation:viewIn .28s ease both}
+
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 2px 11px}
+.page-head h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.015em;color:var(--ink);line-height:1.25}
+.page-head p{margin:4px 0 0;font-size:12.2px;color:var(--ink3);font-weight:500;line-height:1.4}
+.page-head.head-home{align-items:center;padding:10px 2px 12px}
+.round-btn{width:38px;height:38px;border-radius:13px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#5B6B82;cursor:pointer;box-shadow:0 8px 16px -12px rgba(15,27,51,.35);transition:.18s;flex-shrink:0}
+.round-btn:hover{color:var(--brand);border-color:rgba(37,99,235,.32)}
+.round-btn:active{transform:scale(.94)}
+.round-btn .ic{width:19px;height:19px}
+
+/* ---------------- 总览 Hero ---------------- */
+.hero{
+  --tone:#7DD3FC; --tone-rgb:125,211,252;
+  position:relative;overflow:hidden;border-radius:26px;padding:16px 16px 14px;color:#fff;
+  background:
+    radial-gradient(115% 125% at 100% 0%, rgba(var(--tone-rgb),.36) 0%, rgba(var(--tone-rgb),0) 58%),
+    linear-gradient(155deg,#0A1734 0%,#0D2148 48%,#0B3459 100%);
+  box-shadow:0 24px 42px -26px rgba(11,30,76,.7), inset 0 1px 0 rgba(255,255,255,.13);
+  transition:box-shadow .4s ease;
+}
+.hero[data-tone="neutral"]{--tone:#7DD3FC;--tone-rgb:125,211,252}
+.hero[data-tone="detect"]{--tone:#22D3EE;--tone-rgb:34,211,238}
+.hero[data-tone="ok"]{--tone:#4ADE80;--tone-rgb:74,222,128}
+.hero[data-tone="bad"]{--tone:#FB7185;--tone-rgb:251,113,133}
+.hero[data-tone="warn"]{--tone:#FBBF24;--tone-rgb:251,191,36}
+.hero[data-tone="unknown"]{--tone:#A5B4C8;--tone-rgb:165,180,200}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);
+  background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(95% 95% at 82% 8%,#000 0%,transparent 72%);
+  mask-image:radial-gradient(95% 95% at 82% 8%,#000 0%,transparent 72%);
+}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative}
+.hero-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 9px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.94)}
+.hero-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 3px rgba(var(--tone-rgb),.22);animation:pulse 2s ease-in-out infinite}
+.hero-time{font-size:10.8px;color:rgba(255,255,255,.5);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-main{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;position:relative}
+.hero-copy{min-width:0}
+.hero-copy h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.005em;line-height:1.28;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+.hero-copy p{margin:6px 0 0;font-size:12.2px;line-height:1.6;color:rgba(255,255,255,.68);max-width:222px;min-height:39px;text-wrap:balance}
+.orbit{position:relative;width:92px;height:92px;flex-shrink:0;margin:0 -4px 0 0}
+.orbit-rings{position:absolute;inset:0;width:100%;height:100%}
+.orbit .ring{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1.1}
+.orbit .ring-d{stroke:rgba(255,255,255,.24);stroke-width:1.2;stroke-dasharray:1.5 5.2;stroke-linecap:round}
+.orbit .arc{fill:none;stroke:var(--tone);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:62 227;transform-origin:50px 50px;animation:orbitSpin 4.6s linear infinite;filter:drop-shadow(0 0 5px rgba(var(--tone-rgb),.75));transition:stroke .4s}
+.hero[data-tone="detect"] .arc{animation-duration:1.05s}
+.hero[data-tone="neutral"] .arc{animation-duration:9s}
+.orbit .core{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.16);stroke-width:1}
+.orbit-glyph{position:absolute;left:50%;top:50%;width:25px;height:25px;transform:translate(-50%,-50%);fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hero-metrics{margin-top:13px;padding-top:11px;border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;position:relative}
+.hero-metrics small{display:block;font-size:10.3px;color:rgba(255,255,255,.52);font-weight:500;margin-bottom:3px;white-space:nowrap}
+.hero-metrics b{display:block;font-size:12.8px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.hero-metrics b.off{color:rgba(255,255,255,.5)}
+
+/* ---------------- 主操作 ---------------- */
+.btn-check{width:100%;height:54px;margin-top:13px;border:none;border-radius:18px;cursor:pointer;font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;
+  background:linear-gradient(135deg,#2563EB 0%,#1D7AF0 52%,#0EA5E9 100%);
+  box-shadow:0 16px 28px -14px rgba(37,99,235,.7), inset 0 1px 0 rgba(255,255,255,.26);
+  display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,filter .2s,opacity .2s;padding:0 12px;
+}
+.btn-check:hover{filter:brightness(1.045)}
+.btn-check:active{transform:scale(.985)}
+.btn-check:disabled{cursor:progress;filter:saturate(.9)}
+.btn-check .ic{width:21px;height:21px;stroke-width:1.9}
+.btn-check .ic-wrap{display:grid;place-items:center}
+.btn-check .spin{width:17px;height:17px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .75s linear infinite;display:block}
+.btn-check.compact{margin-top:0;height:50px;font-size:14px;border-radius:16px;flex:1}
+.btn-check.compact .ic{width:18px;height:18px}
+
+.btn-row{margin-top:10px;display:grid;grid-template-columns:1fr;gap:9px}
+.btn-ghost{height:46px;border-radius:15px;border:1px solid rgba(15,27,51,.09);background:#fff;color:#22314D;font-size:12.6px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 10px 20px -18px rgba(15,27,51,.45);transition:.18s;padding:0 8px;white-space:nowrap}
+.btn-ghost:hover{border-color:rgba(37,99,235,.34);color:#1D4ED8;background:#F8FAFF}
+.btn-ghost:active{transform:scale(.985)}
+.btn-ghost:disabled{opacity:.55;cursor:progress}
+.btn-ghost .ic{width:17px;height:17px}
+.btn-ghost .spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(37,99,235,.25);border-top-color:#2563EB;animation:spin .75s linear infinite;display:block}
+
+/* ---------------- 判定结果 / 空态 ---------------- */
+.empty-result{margin-top:13px;display:flex;gap:11px;align-items:flex-start;padding:14px;border-radius:20px;border:1.5px dashed #C9D5E5;background:rgba(255,255,255,.45)}
+.empty-ic{width:36px;height:36px;border-radius:11px;background:#EAF2FF;color:#2563EB;display:grid;place-items:center;flex-shrink:0}
+.empty-ic .ic{width:19px;height:19px}
+.empty-result b{display:block;font-size:13px;font-weight:700;color:#1E2D48;margin-bottom:3px}
+.empty-result span{display:block;font-size:11.8px;line-height:1.62;color:#6B7A90}
+
+.result{--tone:#2563EB;--tone-rgb:37,99,235;--soft:#EFF6FF;--deep:#1D4ED8;
+  margin-top:13px;position:relative;overflow:hidden;border-radius:22px;background:#fff;border:1px solid var(--line);padding:17px 15px 15px;box-shadow:var(--card-shadow);animation:rise .34s cubic-bezier(.2,.8,.3,1) both}
+.result.tone-ok{--tone:#059669;--tone-rgb:5,150,105;--soft:#ECFDF5;--deep:#065F46}
+.result.tone-bad{--tone:#DC2626;--tone-rgb:220,38,38;--soft:#FEF2F2;--deep:#991B1B}
+.result.tone-warn{--tone:#D97706;--tone-rgb:217,119,6;--soft:#FFF7E8;--deep:#92400E}
+.result.tone-unknown{--tone:#64748B;--tone-rgb:100,116,139;--soft:#F1F5F9;--deep:#334155}
+.result.tone-detect{--tone:#0EA5E9;--tone-rgb:14,165,233;--soft:#F0F9FF;--deep:#075985}
+.result::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--tone),rgba(var(--tone-rgb),0))}
+.result-head{display:flex;align-items:center;gap:11px}
+.result-icon{width:42px;height:42px;border-radius:13px;background:var(--soft);color:var(--tone);display:grid;place-items:center;flex-shrink:0;border:1px solid rgba(var(--tone-rgb),.16)}
+.result-icon .ic{width:22px;height:22px;stroke-width:2}
+.result-icon .spin-dark{width:18px;height:18px;border-radius:50%;border:2.2px solid rgba(var(--tone-rgb),.25);border-top-color:var(--tone);animation:spin .75s linear infinite;display:block}
+.result-title{flex:1;min-width:0}
+.result-title small{display:block;font-size:10.3px;font-weight:600;color:#8A98AE;letter-spacing:.03em;margin-bottom:2px;font-variant-numeric:tabular-nums}
+.result-title h3{margin:0;font-size:18px;font-weight:800;color:#0F1B33;letter-spacing:-.005em;line-height:1.3}
+.result .pill{font-size:10.8px;font-weight:700;padding:5px 9px;border-radius:8px;background:var(--soft);color:var(--deep);border:1px solid rgba(var(--tone-rgb),.2);white-space:nowrap;flex-shrink:0}
+.result-desc{margin:12px 0 2px;font-size:12.6px;line-height:1.68;color:#44536A}
+
+.checks{list-style:none;margin:6px 0 0;padding:0}
+.checks li{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px dashed rgba(15,27,51,.08)}
+.checks li:first-child{border-top:0}
+.checks .ck{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;margin-top:1px;background:#F1F5F9;color:#64748B;transition:background .25s,color .25s}
+.checks .ck .ic{width:13px;height:13px;stroke-width:2.5}
+.checks li.is-ok .ck{background:#D1FAE5;color:#047857}
+.checks li.is-fail .ck{background:#FEE2E2;color:#B91C1C}
+.checks li.is-unk .ck{background:#E2E8F0;color:#475569}
+.checks li.is-doing .ck{background:#E0F2FE;color:#0284C7}
+.checks li.is-pending .ck{background:#F1F5F9;color:#94A3B8}
+.checks li b{display:block;font-size:12.8px;font-weight:700;color:#0F1B33}
+.checks li p{margin:2px 0 0;font-size:11.9px;line-height:1.58;color:#64748B;word-break:break-word}
+.ck .pulse-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1s ease-in-out infinite}
+.ck .idle-dot{width:6px;height:6px;border-radius:50%;background:#CBD5E1}
+
+.advice{margin-top:12px;padding:12px;border-radius:14px;background:var(--soft);border:1px solid rgba(var(--tone-rgb),.16);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.advice p{margin:0;font-size:12.2px;line-height:1.66;color:var(--deep);font-weight:500}
+.adv-btn{border:none;cursor:pointer;font-size:12.4px;font-weight:700;color:#fff;background:var(--deep);padding:9px 14px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;transition:.18s;box-shadow:0 10px 18px -12px rgba(var(--tone-rgb),.85)}
+.adv-btn .ic{width:15px;height:15px}
+.adv-btn:hover{filter:brightness(1.12)}
+.adv-btn:active{transform:scale(.97)}
+.adv-btn:disabled{opacity:.6;cursor:progress}
+
+/* ---------------- 卡片通用 ---------------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--card-shadow);margin-top:12px}
+
+.prep-card{width:100%;display:flex;align-items:center;gap:12px;padding:12px 13px;text-align:left;cursor:pointer;transition:.2s}
+.prep-card:hover{border-color:rgba(37,99,235,.3);transform:translateY(-1px)}
+.ring-wrap{position:relative;width:44px;height:44px;flex-shrink:0}
+.ring-wrap svg{width:44px;height:44px;transform:rotate(-90deg);display:block}
+.rp-track{fill:none;stroke:#E8EEF7;stroke-width:4}
+.rp-bar{fill:none;stroke:#2563EB;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .5s ease,stroke .3s}
+.ring-wrap b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0F1B33;font-variant-numeric:tabular-nums}
+.prep-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.prep-copy b{font-size:13.6px;font-weight:700;color:#0F1B33}
+.prep-copy span{font-size:11.5px;color:#7B889C;line-height:1.5}
+.prep-card .chev{width:18px;height:18px;color:#A3AFC2;flex-shrink:0}
+
+.row-card{display:flex;align-items:center;gap:12px;padding:12px 13px}
+.tile{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex-shrink:0}
+.tile.blue{background:#EAF2FF;color:#2563EB}
+.tile .ic{width:21px;height:21px}
+.row-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row-copy b{font-size:13.6px;font-weight:700;color:#0F1B33}
+.row-copy span{font-size:11.5px;color:#7B889C;line-height:1.48}
+.switch{width:48px;height:29px;border-radius:999px;border:none;background:#DDE4EE;position:relative;cursor:pointer;flex-shrink:0;transition:background .25s;padding:0}
+.switch i{position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(15,27,51,.24);transition:transform .26s cubic-bezier(.3,1.3,.5,1)}
+.switch.on{background:linear-gradient(135deg,#2563EB,#0EA5E9)}
+.switch.on i{transform:translateX(19px)}
+
+.list-card{padding:13px 13px 14px}
+.list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.list-head b{display:block;font-size:13.6px;font-weight:700;color:#0F1B33}
+.list-head span{display:block;margin-top:3px;font-size:11.5px;color:#7B889C;line-height:1.5}
+.text-btn{border:none;background:none;color:#2563EB;font-size:12.4px;font-weight:700;cursor:pointer;padding:3px 2px;flex-shrink:0}
+.text-btn:hover{text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#1E3A8A;background:#EEF4FF;border:1px solid rgba(37,99,235,.16);padding:6px 10px;border-radius:10px}
+.chip .ic{width:13px;height:13px}
+.chip.warn{color:#92400E;background:#FFF7E8;border-color:rgba(217,119,6,.26)}
+.chip.cur{color:#0F766E;background:#EAFBF7;border-color:rgba(13,148,136,.22)}
+.list-edit{display:flex;gap:8px;margin-top:11px}
+.list-edit[hidden]{display:none}
+.list-edit input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid rgba(15,27,51,.12);background:#F8FAFD;padding:0 12px;font:inherit;font-size:13px;color:#0F1B33;outline:none;transition:.2s}
+.list-edit input:focus{border-color:#2563EB;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+
+/* ---------------- 引导页 ---------------- */
+.g-count{text-align:right;line-height:1.1;flex-shrink:0;padding-top:5px}
+.g-count b{font-size:24px;font-weight:800;color:#2563EB;font-variant-numeric:tabular-nums}
+.g-count span{display:block;font-size:10.6px;color:#8A98AE;font-weight:600;margin-top:3px}
+.g-bar{height:6px;border-radius:6px;background:#E4EAF3;overflow:hidden;margin:0 2px 12px}
+.g-bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2563EB,#0EA5E9);transition:width .45s cubic-bezier(.3,.9,.3,1)}
+.stepper{display:flex;align-items:center;margin:0 0 4px;padding:0 2px}
+.snode{flex:1;position:relative;display:flex;justify-content:center;background:none;border:none;padding:6px 0;cursor:pointer;min-width:0}
+.snode::before{content:"";position:absolute;top:50%;left:-50%;width:100%;height:2px;background:#E1E7F0;transform:translateY(-50%);z-index:0}
+.snode:first-child::before{display:none}
+.snode.line-on::before{background:#86EFAC}
+.snode-dot{position:relative;z-index:1;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid #D5DEEA;color:#8A98AE;font-size:11.2px;font-weight:700;transition:transform .2s,box-shadow .2s,border-color .2s,background .2s;font-variant-numeric:tabular-nums}
+.snode-dot .ic{width:13px;height:13px;stroke-width:2.8}
+.snode.done .snode-dot{background:#10B981;border-color:#10B981;color:#fff;box-shadow:0 5px 10px -5px rgba(16,185,129,.65)}
+.snode.cur .snode-dot{border-color:#2563EB;color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.14)}
+.snode.cur.done .snode-dot{background:#10B981;border-color:#10B981;color:#fff;box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.snode:hover .snode-dot{transform:scale(1.08)}
+
+.step-card{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px 15px 15px;box-shadow:var(--card-shadow);position:relative;overflow:hidden;animation:rise .32s cubic-bezier(.2,.8,.3,1) both}
+.step-card::before{content:"";position:absolute;right:-46px;top:-52px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.09),rgba(37,99,235,0) 70%);pointer-events:none}
+.step-card.is-done::before{background:radial-gradient(circle,rgba(16,185,129,.11),rgba(16,185,129,0) 70%)}
+.step-top{display:flex;align-items:center;gap:11px;position:relative}
+.step-ic{width:50px;height:50px;border-radius:16px;background:#EAF2FF;color:#2563EB;display:grid;place-items:center;flex-shrink:0;transition:background .25s,color .25s}
+.step-ic .ic{width:25px;height:25px}
+.step-card.is-done .step-ic{background:#E7F9F1;color:#059669}
+.step-heading{flex:1;min-width:0}
+.step-eyebrow{display:block;font-size:10px;font-weight:700;letter-spacing:.11em;color:#8A98AE;margin-bottom:3px}
+.step-heading h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.005em;color:#0F1B33;line-height:1.28}
+.step-state{font-size:10.6px;font-weight:700;padding:5px 9px;border-radius:999px;flex-shrink:0;align-self:flex-start;margin-top:2px;white-space:nowrap}
+.step-state.todo{background:#EEF4FF;color:#2563EB}
+.step-state.done{background:#E7F9F1;color:#047857}
+.step-why{margin:13px 0 0;font-size:12.8px;line-height:1.72;color:#44536A;position:relative}
+.step-tip{margin-top:11px;display:flex;gap:8px;align-items:flex-start;background:#F4F7FB;border-radius:13px;padding:10px 11px;border:1px solid rgba(15,27,51,.04)}
+.step-tip .ic{width:15px;height:15px;color:#5B7BA8;flex-shrink:0;margin-top:2px}
+.step-tip p{margin:0;font-size:11.6px;line-height:1.64;color:#5A6A82}
+.step-status{margin-top:11px;display:flex;align-items:center;gap:7px;font-size:11.8px;color:#5A6A82;line-height:1.5}
+.step-status .sd{width:7px;height:7px;border-radius:50%;background:#CBD5E1;flex-shrink:0}
+.step-status .sd.on{background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.step-status .sd.busy{background:#0EA5E9;animation:pulse 1s infinite}
+.step-action{margin-top:12px;width:100%;height:48px;border-radius:15px;border:none;cursor:pointer;font-size:13.6px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2563EB,#0E9BEA);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 14px 24px -14px rgba(37,99,235,.7);transition:.18s;position:relative;padding:0 10px}
+.step-action .ic{width:17px;height:17px}
+.step-action:hover{filter:brightness(1.05)}
+.step-action:active{transform:scale(.985)}
+.step-action.is-done{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;box-shadow:none}
+.step-card.wz-on:not(.is-done) .step-ic{background:#FEF3C7;color:#B45309}
+.step-card.wz-on:not(.is-done)::before{background:radial-gradient(circle,rgba(217,119,6,.12),rgba(217,119,6,0) 70%)}
+
+/* 首次使用设置向导（与 app 一致的琥珀卡片：#FFF7E6 底 / #7C2D12 标题） */
+.wz{margin-top:12px;border-radius:16px;background:#FFF7E6;border:1px solid rgba(217,119,6,.28);padding:13px 12px 12px;position:relative}
+.wz-done{margin-top:12px;height:46px;border-radius:15px;background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
+.wz-done .ic{width:17px;height:17px;stroke-width:2.2}
+.wz-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wz-head b{font-size:13.6px;font-weight:800;color:#7C2D12;line-height:1.4}
+.wz-badge{font-size:10.2px;font-weight:700;padding:4px 8px;border-radius:999px;background:#FDE68A;color:#92400E;flex-shrink:0;white-space:nowrap}
+.wz-badge.todo{background:#FEF3C7;color:#B45309}
+.wz-lead{margin:5px 0 0;font-size:12px;line-height:1.62;color:#92400E}
+.wz-steps{margin:9px 0 0;padding:0 0 0 17px;display:flex;flex-direction:column;gap:7px}
+.wz-steps li{font-size:12px;line-height:1.62;color:#374151}
+.wz-steps li::marker{color:#B45309;font-weight:800;font-size:11.6px}
+.wz-table{margin-top:7px;background:#fff;border:1px solid rgba(217,119,6,.18);border-radius:11px;padding:2px 10px}
+.wz-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px dashed rgba(217,119,6,.16)}
+.wz-row:first-child{border-top:none}
+.wz-row span{font-size:11.6px;font-weight:600;color:#5B4636;white-space:nowrap}
+.wz-row code{font:700 11px/1.4 "Cascadia Mono","JetBrains Mono",Consolas,monospace;color:#1D4ED8;background:#EEF4FF;padding:3px 6px;border-radius:6px;word-break:break-all;text-align:right}
+.wz-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.wz-btn{height:42px;border-radius:12px;border:1px solid rgba(180,83,9,.3);background:#fff;color:#92400E;font-size:12.4px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px;transition:.18s;white-space:nowrap}
+.wz-btn .ic{width:16px;height:16px}
+.wz-btn:hover{filter:brightness(.98)}
+.wz-btn:active{transform:scale(.985)}
+.wz-btn.primary{background:linear-gradient(135deg,#D97706,#B45309);color:#fff;border-color:transparent;box-shadow:0 12px 20px -14px rgba(180,83,9,.8)}
+.wz-btn.confirm{width:100%;margin-top:8px;height:46px;border:none;background:linear-gradient(135deg,#2563EB,#0E9BEA);color:#fff;font-size:13px;box-shadow:0 14px 24px -14px rgba(37,99,235,.7)}
+
+.step-nav{display:flex;gap:9px;margin-top:13px}
+.step-nav .btn-ghost{flex:0 0 108px;height:50px;border-radius:16px}
+.step-nav .btn-ghost .ic{width:16px;height:16px}
+
+.more-card{margin-top:15px;padding:12px 13px 13px;display:flex;flex-direction:column;gap:9px}
+.more-card>b{font-size:12px;font-weight:700;color:#5B6B82}
+.more-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip-btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 11px;border-radius:11px;border:1px solid rgba(15,27,51,.08);background:#F8FAFD;color:#33455F;font-size:12px;font-weight:600;cursor:pointer;transition:.18s}
+.chip-btn .ic{width:15px;height:15px;color:#5B7BA8}
+.chip-btn:hover{border-color:rgba(37,99,235,.32);color:#1D4ED8;background:#F4F8FF}
+
+/* ---------------- 日志页 ---------------- */
+.log-meta{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:11.4px;color:#6B7A90;font-weight:600}
+.log-meta span:first-child{display:inline-flex;align-items:center;gap:6px}
+.lm-dot{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.log-box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:5px 12px;box-shadow:var(--card-shadow)}
+.log-row{display:grid;grid-template-columns:60px 30px 1fr;gap:7px;align-items:start;padding:9px 0;border-top:1px dashed rgba(15,27,51,.07);font-family:"Cascadia Mono","JetBrains Mono",Consolas,monospace;font-size:10.4px;line-height:1.68}
+.log-row:first-child{border-top:none}
+.log-t{color:#94A3B8;font-variant-numeric:tabular-nums}
+.log-lv{font-weight:700}
+.log-lv.info{color:#2563EB}
+.log-lv.ok{color:#059669}
+.log-lv.warn{color:#B45309}
+.log-lv.err{color:#DC2626}
+.log-m{color:#33455F;word-break:break-word}
+
+/* ---------------- 底部导航 ---------------- */
+.tabbar{flex-shrink:0;display:flex;padding:6px 14px 12px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(15,27,51,.06);position:relative;z-index:8}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 3px;border:none;background:none;color:#93A0B4;font-size:10.4px;font-weight:600;cursor:pointer;border-radius:14px;transition:color .2s}
+.tab-ic{width:46px;height:28px;border-radius:14px;display:grid;place-items:center;transition:background .22s,color .22s}
+.tab-ic .ic{width:21px;height:21px}
+.tab:hover{color:#64748B}
+.tab.active{color:#2563EB}
+.tab.active .tab-ic{background:#E8F0FF}
+
+/* ---------------- 底部弹层（模拟系统设置） ---------------- */
+.sheet-layer{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;background:rgba(8,15,35,.44);opacity:0;pointer-events:none;transition:opacity .26s ease}
+.sheet-layer.show{opacity:1;pointer-events:auto}
+.sheet{width:100%;background:#fff;border-radius:26px 26px 0 0;padding:8px 18px 18px;transform:translateY(22px);transition:transform .32s cubic-bezier(.2,.9,.25,1);box-shadow:0 -20px 50px -20px rgba(8,15,35,.4);max-height:86%;overflow-y:auto}
+.sheet-layer.show .sheet{transform:none}
+.sheet-grip{width:38px;height:4px;border-radius:4px;background:#D8E0EB;margin:0 auto 12px}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-badge{font-size:10.3px;font-weight:700;letter-spacing:.06em;color:#2563EB;background:#EEF4FF;border:1px solid rgba(37,99,235,.14);padding:4px 8px;border-radius:7px}
+.sheet-x{width:28px;height:28px;border-radius:50%;border:none;background:#F1F5F9;color:#64748B;display:grid;place-items:center;cursor:pointer}
+.sheet-x .ic{width:14px;height:14px;stroke-width:2.2}
+.sheet h3{margin:11px 0 0;font-size:18px;font-weight:800;color:#0F1B33;line-height:1.35}
+.sheet>p{margin:7px 0 0;font-size:12.3px;line-height:1.68;color:#5A6A82}
+.mock-list{margin-top:13px;background:#F7F9FC;border:1px solid rgba(15,27,51,.05);border-radius:16px;padding:2px 12px}
+.mock-row{display:flex;align-items:center;gap:9px;padding:11px 0;border-top:1px solid rgba(15,27,51,.05)}
+.mock-row:first-child{border-top:none}
+.mock-row span{flex:1;font-size:12.5px;font-weight:600;color:#22314D;min-width:0}
+.mock-row em{font-style:normal;font-size:11.4px;font-weight:700;color:#0F766E;white-space:nowrap}
+.mock-row em.mono{font:700 11.2px/1.3 "Cascadia Mono","JetBrains Mono",Consolas,monospace;color:#1D4ED8;background:#EEF4FF;padding:3px 7px;border-radius:6px;white-space:normal;text-align:right;word-break:break-all;max-width:62%}
+.mock-sw{width:34px;height:20px;border-radius:999px;background:#D5DEEA;position:relative;flex-shrink:0;transition:background .2s}
+.mock-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.25);transition:transform .2s}
+.mock-sw.on{background:#2563EB}
+.mock-sw.on::after{transform:translateX(14px)}
+.sheet .btn-check{margin-top:14px}
+.sheet-cancel{width:100%;height:40px;margin-top:7px;border:none;background:none;color:#7B889C;font-size:12.4px;font-weight:600;cursor:pointer;border-radius:12px}
+.sheet-cancel:hover{color:#44536A}
+
+/* ---------------- Toast ---------------- */
+.toast{position:absolute;left:50%;bottom:88px;transform:translate(-50%,10px);opacity:0;transition:opacity .24s,transform .24s;background:rgba(15,23,42,.94);color:#fff;font-size:12.2px;font-weight:500;line-height:1.5;padding:10px 15px;border-radius:14px;max-width:82%;text-align:center;box-shadow:0 16px 34px -14px rgba(8,15,35,.6);pointer-events:none;z-index:40}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------------- 动画 ---------------- */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.9)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width:1020px){
+  .stage{grid-template-columns:1fr;gap:28px;padding:20px 20px 44px}
+  .topbar{padding:18px 20px 0}
+  .panel{max-width:620px;margin:0 auto;width:100%}
+  .phone-col{order:-1}
+}
+@media (max-width:460px){
+  .topbar{padding:14px 14px 0}
+  .brand-name span{display:none}
+  .stage{padding:14px 10px 34px;gap:20px}
+  .phone{transform:scale(.82);transform-origin:top center;margin-bottom:-152px}
+  .panel h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG 图标精灵（统一 24 线性风格） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.8a15 15 0 0 1 19 0"/><path d="M5.6 12.3a10.5 10.5 0 0 1 12.8 0"/><path d="M8.7 15.8a6 6 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11V5.5a2 2 0 0 1 4 0V11"/><path d="M13 10.5a1.6 1.6 0 0 1 3.2 0V12"/><path d="M16.2 11.6a1.6 1.6 0 0 1 3.2.4V15a6 6 0 0 1-6 6h-1.2a6 6 0 0 1-4.8-2.4L4.2 15a1.7 1.7 0 0 1 2.6-2.1L9 15"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="12" width="6.5" height="4.5" rx="1.2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.8H11l-1 7.7 8.5-11.3H12l1-7.7Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 21.5s8-3.6 8-10V5.2L12 2 4 5.2V11.5c0 6.4 8 10 8 10Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 21.5s8-3.6 8-10V5.2L12 2 4 5.2V11.5c0 6.4 8 10 8 10Z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.5"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.8"/><path d="M12 12 16.6 7.4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.6 2.8 19.4a1 1 0 0 0 .9 1.5h16.6a1 1 0 0 0 .9-1.5L12 3.6Z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 4 2c-.8.6-1.6 1.1-1.6 2.2"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10.2 9-7.2 9 7.2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.8Z"/><path d="M9.2 21v-6.2h5.6V21"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 2.8 2.5-2.8 2.5M12.5 14.8h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.6"/><path d="M15.5 8.5V6.4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9" rx="2.4"/><path d="M21.5 11v2"/><path d="m10.6 9.6-2 3h2.8l-2 3"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.3-6 4 12 2.7-8 1.5 2h4.5"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4.5V8h-3.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"><svg class="ic"><use href="#i-radar"/></svg></span>
+    <div class="brand-name">
+      <b>校园网免流</b>
+      <span>改版交互预览 · v1.1 concept</span>
+    </div>
+  </div>
+  <span class="badge-ro"><i></i>只读原型 · 不改动原 APK</span>
+</header>
+
+<main class="stage">
+  <!-- 左侧说明与场景切换 -->
+  <aside class="panel">
+    <p class="eyebrow">CAMPUSFREE · UI CONCEPT</p>
+    <h1>把状态面板变成<br><em>会带路的免流助手</em></h1>
+    <p class="lede">不改原软件，只重做界面与流程：一张状态卡直接回答“免流生效了吗”，7 步引导（含首次使用 usque 参数向导）替代散落的设置按钮，WARP 检测后按三项条件合成明确判定，并给出下一步操作。</p>
+
+    <section class="pblock">
+      <h2>演示场景</h2>
+      <div class="scene-list" id="sceneList">
+        <button class="scene" data-scene="ready" type="button">
+          <span class="scene-dot ok"></span>
+          <span><b>已连接并生效</b><small>CAUC-DORM · 隧道在线</small></span>
+        </button>
+        <button class="scene" data-scene="no_tunnel" type="button">
+          <span class="scene-dot bad"></span>
+          <span><b>隧道未连接</b><small>校园网在线 · 未建隧道</small></span>
+        </button>
+        <button class="scene" data-scene="offcampus" type="button">
+          <span class="scene-dot warn"></span>
+          <span><b>离开校园网</b><small>CMCC-5G · 不在名单</small></span>
+        </button>
+        <button class="scene" data-scene="v6_broken" type="button">
+          <span class="scene-dot unk"></span>
+          <span><b>IPv6 异常</b><small>CAUC-DORM · 公网不通</small></span>
+        </button>
+      </div>
+      <p class="scene-hint" id="sceneHint"></p>
+    </section>
+
+    <section class="pblock">
+      <h2>快捷跳转</h2>
+      <div class="jump-row">
+        <button data-jump="home" type="button"><svg class="ic"><use href="#i-home"/></svg>总览</button>
+        <button data-jump="guide" type="button"><svg class="ic"><use href="#i-compass"/></svg>步骤引导</button>
+        <button data-jump="logs" type="button"><svg class="ic"><use href="#i-terminal"/></svg>运行日志</button>
+      </div>
+    </section>
+
+    <section class="pblock">
+      <h2>改动范围</h2>
+      <ul class="scope">
+        <li><b>界面</b>：单列文本面板 → 状态 Hero、判定结果、准备进度、自动模式、Wi-Fi 名单五块卡片；统一圆角、字阶、阴影与 24px 线性图标。</li>
+        <li><b>流程</b>：6 个散落按钮 + 长段说明 → 7 步引导；顶部进度节点可点击跳转，支持上一步 / 下一步，并用底部弹层模拟系统设置回执。</li>
+        <li><b>首次向导</b>：补齐应用内「首次使用设置向导（只需做一次）」为第 5 步——琥珀卡片（<code>#FFF7E6</code> / <code>#7C2D12</code>）、7 项 usque 参数表、「复制 usque 参数 / 打开 usque / 我已按上表设好 usque」；文案只写操作，不写原因与原理；确认后记入 <code>setupDone</code>，第 5 步保持打勾（切场景 / 页签不清除），可从“更多维护入口”定位回该步。</li>
+        <li><b>判定</b>：只显示 <code>warp=on</code> → 校园网环境、WARP 隧道、出口验证三项合成结论：已生效 / 未生效 / 不构成免流 / 无法判定，并带建议操作。</li>
+        <li><b>文案</b>：系统 VPN 两项开关为系统默认关闭，不再占引导步骤，核对说明留在“更多维护入口”；原界面帮助文本“建议打开”的旧说法已弃用。</li>
+        <li><b>边界</b>：仅新增 <code>preview/campusfree-redesign.html</code>；<code>app/</code>、<code>build.ps1</code>、APK、keystore 均未触碰。</li>
+      </ul>
+    </section>
+  </aside>
+
+  <!-- 手机预览 -->
+  <section class="phone-col">
+    <div class="phone">
+      <div class="phone-screen">
+        <span class="punch" aria-hidden="true"></span>
+
+        <div class="statusbar">
+          <span class="sb-time">01:38</span>
+          <span class="sb-icons" aria-hidden="true">
+            <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><rect x="0" y="8" width="2.6" height="4" rx=".8"/><rect x="4" y="5.5" width="2.6" height="6.5" rx=".8"/><rect x="8" y="3" width="2.6" height="9" rx=".8"/><rect x="12" y=".5" width="2.6" height="11.5" rx=".8"/></svg>
+            <svg width="15" height="12" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 5.4a12 12 0 0 1 16 0"/><path d="M5.2 8.6a7.4 7.4 0 0 1 9.6 0"/><circle cx="10" cy="12.6" r="1.2" fill="currentColor" stroke="none"/></svg>
+            <svg width="24" height="12" viewBox="0 0 26 13" fill="none"><rect x=".8" y=".8" width="21" height="11.4" rx="3.4" stroke="currentColor" stroke-width="1.4" opacity=".45"/><rect x="2.8" y="2.8" width="14.5" height="7.4" rx="1.8" fill="currentColor"/><path d="M23.6 4.6v3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/></svg>
+          </span>
+        </div>
+
+        <div class="screen-scroll" id="screenScroll">
+
+          <!-- ============ 总览 ============ -->
+          <section class="view active" id="view-home">
+            <header class="page-head head-home">
+              <div>
+                <h1>校园网免流</h1>
+              </div>
+              <button class="round-btn" id="btnLogTop" type="button" title="运行日志" aria-label="打开运行日志"><svg class="ic"><use href="#i-terminal"/></svg></button>
+            </header>
+
+            <div class="hero" id="hero" data-tone="neutral">
+              <div class="hero-top">
+                <span class="hero-pill"><i class="dot"></i><span id="heroPill">待检测</span></span>
+                <span class="hero-time" id="heroTime">尚未检测</span>
+              </div>
+              <div class="hero-main">
+                <div class="hero-copy">
+                  <h2 id="heroTitle">等待检测</h2>
+                  <p id="heroDesc">点击下方按钮，验证流量是否真的经校园 IPv6 隧道发出。</p>
+                </div>
+                <div class="orbit" aria-hidden="true">
+                  <svg class="orbit-rings" viewBox="0 0 100 100">
+                    <circle class="ring" cx="50" cy="50" r="46"/>
+                    <circle class="ring ring-d" cx="50" cy="50" r="35"/>
+                    <circle class="arc" cx="50" cy="50" r="46"/>
+                    <circle class="core" cx="50" cy="50" r="23"/>
+                  </svg>
+                  <svg class="orbit-glyph" viewBox="0 0 24 24"><use id="orbitUse" href="#i-radar"/></svg>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div><small>当前 Wi-Fi</small><b id="mSsid">—</b></div>
+                <div><small>IPv6 默认路由</small><b id="mV6">—</b></div>
+                <div><small>WARP 隧道</small><b id="mVpn">—</b></div>
+              </div>
+            </div>
+
+            <button class="btn-check" id="btnCheck" type="button">
+              <span class="ic-wrap" id="btnCheckIcon"><svg class="ic"><use href="#i-radar"/></svg></span>
+              <span id="btnCheckText">检测免流状态</span>
+            </button>
+
+            <div class="btn-row">
+              <button class="btn-ghost" id="btnUsque" type="button"><svg class="ic"><use href="#i-pulse"/></svg><span id="btnUsqueText">打开 usque 并连接</span></button>
+            </div>
+
+            <div id="resultWrap" aria-live="polite"></div>
+
+            <button class="card prep-card" id="prepCard" type="button">
+              <div class="ring-wrap">
+                <svg viewBox="0 0 44 44" aria-hidden="true">
+                  <circle class="rp-track" cx="22" cy="22" r="18"/>
+                  <circle class="rp-bar" id="prepRing" cx="22" cy="22" r="18" stroke-dasharray="0 113.1"/>
+                </svg>
+                <b id="prepNum">0</b>
+              </div>
+              <div class="prep-copy">
+                <b id="prepTitle">首次使用准备</b>
+                <span id="prepSub">按 7 步引导完成配置</span>
+              </div>
+              <svg class="ic chev"><use href="#i-chevron"/></svg>
+            </button>
+
+            <div class="card row-card">
+              <div class="tile blue"><svg class="ic"><use href="#i-bolt"/></svg></div>
+              <div class="row-copy">
+                <b>自动模式</b>
+                <span id="autoSub">连上校园网后自动拉起 usque 建隧道</span>
+              </div>
+              <button class="switch" id="swAuto" type="button" role="switch" aria-checked="true" aria-label="自动模式"><i></i></button>
+            </div>
+
+            <div class="card list-card">
+              <div class="list-head">
+                <div>
+                  <b>校园网 Wi-Fi 名单</b>
+                  <span>SSID 在名单内且具备 IPv6 默认路由才触发</span>
+                </div>
+                <button class="text-btn" id="btnEditList" type="button">编辑</button>
+              </div>
+              <div class="chips" id="ssidChips"></div>
+              <div class="list-edit" id="listEdit" hidden>
+                <input id="ssidInput" type="text" spellcheck="false" autocomplete="off" placeholder="多个 SSID 用逗号分隔" aria-label="校园网 Wi-Fi 名单">
+                <button class="text-btn" id="btnSaveList" type="button">保存</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ 引导 ============ -->
+          <section class="view" id="view-guide">
+            <header class="page-head">
+              <div>
+                <h1>使用引导</h1>
+                <p id="guideSub">按 7 步完成一次配置，之后全程自动</p>
+              </div>
+              <div class="g-count"><b id="guideCount">0</b><span id="guideTotal">/ 7 已完成</span></div>
+            </header>
+
+            <div class="g-bar"><i id="guideBar"></i></div>
+            <div class="stepper" id="stepper" role="tablist" aria-label="引导步骤"></div>
+            <div id="stepHost" aria-live="polite"></div>
+
+            <div class="step-nav">
+              <button class="btn-ghost" id="btnPrev" type="button"><svg class="ic"><use href="#i-arrow-left"/></svg><span>上一步</span></button>
+              <button class="btn-check compact" id="btnNext" type="button"><span id="btnNextText">下一步</span><svg class="ic"><use href="#i-arrow-right"/></svg></button>
+            </div>
+
+            <div class="card more-card">
+              <b>更多维护入口</b>
+              <div class="more-row">
+                <button class="chip-btn" id="btnBattery" type="button"><svg class="ic"><use href="#i-battery"/></svg>电池优化白名单</button>
+                <button class="chip-btn" id="btnVpnSet" type="button"><svg class="ic"><use href="#i-shield"/></svg>系统 VPN 设置</button>
+                <button class="chip-btn" id="btnWizard" type="button"><svg class="ic"><use href="#i-terminal"/></svg>首次设置向导</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ 日志 ============ -->
+          <section class="view" id="view-logs">
+            <header class="page-head">
+              <div>
+                <h1>运行日志</h1>
+                <p>状态变更、自动操作与检测记录</p>
+              </div>
+              <button class="round-btn" id="btnCopyLog" type="button" title="复制日志" aria-label="复制日志"><svg class="ic"><use href="#i-copy"/></svg></button>
+            </header>
+            <div class="log-meta">
+              <span><i class="lm-dot"></i>自动连接服务运行中</span>
+              <span id="logCount">0 条</span>
+            </div>
+            <div class="log-box" id="logBox"></div>
+          </section>
+        </div>
+
+        <nav class="tabbar" aria-label="主导航">
+          <button class="tab active" data-tab="home" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-home"/></svg></span><span>总览</span></button>
+          <button class="tab" data-tab="guide" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-compass"/></svg></span><span>引导</span></button>
+          <button class="tab" data-tab="logs" type="button"><span class="tab-ic"><svg class="ic"><use href="#i-terminal"/></svg></span><span>日志</span></button>
+        </nav>
+
+        <!-- 模拟系统设置弹层 -->
+        <div class="sheet-layer" id="sheetLayer" aria-hidden="true">
+          <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+            <div class="sheet-grip"></div>
+            <div class="sheet-top">
+              <span class="sheet-badge">系统设置 · 模拟</span>
+              <button class="sheet-x" id="sheetX" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+            <h3 id="sheetTitle"></h3>
+            <p id="sheetBody"></p>
+            <div class="mock-list" id="sheetMock"></div>
+            <button class="btn-check" id="sheetConfirm" type="button">已开启，返回应用</button>
+            <button class="sheet-cancel" id="sheetCancel" type="button">暂不设置</button>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="phone-caption">交互原型 · 场景与快捷跳转在左侧；手机内按钮均可点击</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  // ------------------------------------------------------------ 工具
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var esc = function(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  };
+  var icon = function(name, cls){ return '<svg class="' + (cls || 'ic') + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; };
+  var clone = function(o){ return JSON.parse(JSON.stringify(o)); };
+  var pad2 = function(n){ return String(n).padStart(2, '0'); };
+
+  // 模拟时钟：从 01:38:04 起，每次写日志推进 2~4 秒
+  var clock = 3600 + 38 * 60 + 4;
+  function stamp(){
+    clock += 2 + Math.floor(Math.random() * 3);
+    var h = Math.floor(clock / 3600) % 24, m = Math.floor((clock % 3600) / 60), s = clock % 60;
+    return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+  }
+
+  var LV_NAME = { info:'信息', ok:'完成', warn:'警告', err:'错误' };
+  var STAGE_NAMES = ['读取网络环境', '请求 Cloudflare trace', '判定免流是否生效'];
+  var RING_C = 2 * Math.PI * 18;
+
+  // ------------------------------------------------------------ 首次使用 usque 参数（与 app 首次向导同一组值）
+  var USQUE_FIELDS = [
+    { k:'端点选择', v:'自定义' },
+    { k:'端点 IPv4', v:'162.159.198.2' },
+    { k:'端点 IPv6', v:'2606:4700:104::2' },
+    { k:'端口', v:'443' },
+    { k:'SNI', v:'speed.cloudflare.com' },
+    { k:'端点 IP 偏好', v:'仅 IPv6' },
+    { k:'传输协议', v:'自动' }
+  ];
+  // 一键复制文本：只写操作与取值，不写原因 / 原理
+  var USQUE_PARAMS =
+    'usque → 设置 → 高级网络设置（端点：自定义 / 手动输入）：\n' +
+    '端点选择：自定义\n' +
+    '端点 IPv4：162.159.198.2\n' +
+    '端点 IPv6：2606:4700:104::2\n' +
+    '端口：443\n' +
+    'SNI：speed.cloudflare.com\n' +
+    '端点 IP 偏好：仅 IPv6\n' +
+    '传输协议：自动\n' +
+    '填完点底部「应用修改」→ 断开 usque → 重新点「连接」。';
+
+  // ------------------------------------------------------------ 引导步骤
+  var STEPS = [
+    {
+      n:1, icon:'wifi', title:'连接校园网 Wi-Fi', actionLabel:'打开 WLAN 设置',
+      why:'先连上名为 CAUC-DORM 的校园网，并在浏览器完成校园网门户认证。',
+      tip:'',
+      sheet:{
+        title:'WLAN 设置（模拟系统页）',
+        body:'连接「CAUC-DORM」，并在浏览器里完成校园网认证。认证完成后，系统会拿到 IPv6 默认路由。',
+        mock:[
+          { label:'CAUC-DORM', value:'已连接 · 已认证', on:true },
+          { label:'IPv6 默认路由', value:'已获取', on:true }
+        ],
+        confirm:'已连接，返回应用'
+      }
+    },
+    {
+      n:2, icon:'pin', title:'授予定位权限', actionLabel:'去授权定位',
+      why:'Android 只有拿到定位权限（且系统的“位置信息”开关打开），应用才能读到当前 Wi-Fi 名称，用来判断是不是校园网。',
+      tip:'若已授权但仍读不到 SSID，请检查下拉栏里的“位置信息”总开关。',
+      sheet:{
+        title:'位置权限（模拟系统弹窗）',
+        body:'允许「校园网免流」使用定位，仅用于读取当前 Wi-Fi 名称。',
+        mock:[
+          { label:'位置权限', value:'仅在使用时允许', on:true },
+          { label:'系统“位置信息”', value:'已开启', on:true }
+        ],
+        confirm:'已允许，返回应用'
+      }
+    },
+    {
+      n:3, icon:'tap', title:'开启无障碍自动点击', actionLabel:'打开无障碍设置',
+      why:'自动点击用于三处：usque 的「连接」按钮、MIUI「启动应用」确认页的「始终允许」、系统 VPN 授权弹窗的「确定」。',
+      tip:'不要对本应用点“强行停止”，MIUI 会同时清空无障碍；若失效，到 设置 → 更多设置 → 无障碍 → 已下载的应用 重新开启。',
+      sheet:{
+        title:'无障碍（模拟系统页）',
+        body:'在“已下载的应用 / 已安装的服务”里找到「校园网免流 · 自动连接」并开启。',
+        mock:[{ label:'校园网免流 · 自动连接', value:'已开启', on:true }],
+        confirm:'已开启，返回应用'
+      }
+    },
+    {
+      n:4, icon:'pip', title:'允许后台弹出界面', actionLabel:'允许显示在其他应用上层',
+      why:'允许“显示在其他应用上层”后，后台拉起 usque 时才不会弹「启动应用」确认页，也不会被系统以 Abort background activity starts 拦截。',
+      tip:'小米还要在 应用信息 → 权限 → 后台弹出界面 中允许。',
+      sheet:{
+        title:'后台弹出界面（模拟系统页）',
+        body:'打开“显示在其他应用上层”，小米需额外允许「后台弹出界面」。',
+        mock:[
+          { label:'显示在其他应用上层', value:'已允许', on:true },
+          { label:'后台弹出界面（MIUI）', value:'已允许', on:true }
+        ],
+        confirm:'已允许，返回应用'
+      }
+    },
+    {
+      n:5, icon:'terminal', title:'首次使用设置向导', actionLabel:'我已按上表设好 usque',
+      wizard:true,
+      why:'',
+      tip:'',
+      sheet:null
+    },
+    {
+      n:6, icon:'bolt', title:'打开自动模式', actionLabel:'开启自动模式',
+      why:'自动模式开启后，自动连接服务会监听网络变化：连上名单内且带 IPv6 的校园网、而隧道未连接时，自动拉起 usque 并建隧道。',
+      tip:'自动连接服务会常驻一条通知；建议把本应用加入电池优化白名单并允许自启动，避免被 MIUI 清理（入口见本页底部）。',
+      sheet:null
+    },
+    {
+      n:7, icon:'radar', title:'检测并确认免流生效', actionLabel:'立即检测免流状态',
+      why:'执行 WARP 检测：同时满足「校园网环境 + WARP 隧道已连接 + trace 返回 warp=on」才判定免流生效；否则会指出卡在哪一环。',
+      tip:'判定不通过时，结果卡会直接给出对应操作：连接 usque、重新认证 IPv6 或断开隧道。',
+      sheet:null
+    }
+  ];
+  var TOTAL_STEPS = STEPS.length;
+
+  // ------------------------------------------------------------ 演示场景
+  var SCENES = {
+    ready: {
+      hint:'先到「引导」第 5 步按向导设好 usque、第 6 步打开自动模式，再回总览点「检测免流状态」：三项检查依次通过，判定「免流已生效」，第 7 步自动完成。也可以直接点「打开 usque 并连接」看重新建链。',
+      env:{ ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, vpn:true, usque:true, auto:true },
+      traceVpn:{ ok:true, warp:'on', ip:'104.28.240.136', colo:'HKG', outer:'udp6 → [2606:4700:104::2]:443' },
+      traceNoVpn:{ ok:true, warp:'off', ip:null, colo:null, outer:null },
+      done:[1,2,3,4],
+      logs:[
+        ['info', '自动连接服务运行中：NetworkCallback + 12s 重评估'],
+        ['ok', '检测到校园网：ssid=CAUC-DORM ipv6=有 vpn=true campus=true auto=true'],
+        ['info', '自动模式：隧道已在线，无需重新拉起 usque']
+      ]
+    },
+    no_tunnel: {
+      hint:'先点「检测免流状态」得到「未生效」；再点结果卡里的连接按钮，看到 usque 建链 → 自动复检 → 转为生效的完整闭环。',
+      env:{ ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, vpn:false, usque:true, auto:true },
+      traceVpn:{ ok:true, warp:'on', ip:'104.28.240.136', colo:'HKG', outer:'udp6 → [2606:4700:104::2]:443' },
+      traceNoVpn:{ ok:true, warp:'off', ip:null, colo:null, outer:null },
+      done:[1,2,3,4],
+      logs:[
+        ['info', '自动连接服务运行中：NetworkCallback + 12s 重评估'],
+        ['warn', '隧道断开：vpn=false（usque 被系统清理或手动断开）'],
+        ['info', '检测到校园网：ssid=CAUC-DORM ipv6=有 campus=true → 自动重连冷却中（60s）']
+      ]
+    },
+    offcampus: {
+      hint:'WARP 隧道仍开着，但 SSID「CMCC-5G」不在名单且无 IPv6：检测判定「不构成免流」，避免误以为还免流；建议操作是断开隧道。',
+      env:{ ssid:'CMCC-5G', ssidList:['CAUC-DORM'], ipv6:false, vpn:true, usque:true, auto:true },
+      traceVpn:{ ok:true, warp:'on', ip:'104.28.240.135', colo:'HKG', outer:'udp6 → [2606:4700:104::2]:443' },
+      traceNoVpn:{ ok:true, warp:'off', ip:null, colo:null, outer:null },
+      done:[1,2,3,4],
+      logs:[
+        ['info', '网络变化：Wi-Fi 切换 → ssid=CMCC-5G（不在校园网名单）ipv6=无'],
+        ['warn', '校园网条件不满足，不触发自动连接'],
+        ['warn', '注意：WARP 隧道仍处于连接状态，当前走的是蜂窝或其他网络流量']
+      ]
+    },
+    v6_broken: {
+      hint:'有 IPv6 路由但公网不通（隐私地址变化后未重新认证）：trace 请求超时，判定「无法判定」，并提示先到门户页重新登录恢复 IPv6。',
+      env:{ ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, vpn:false, usque:true, auto:true },
+      traceVpn:{ ok:false, error:'连接超时（8s）', warp:'', ip:null, colo:null, outer:null },
+      traceNoVpn:{ ok:false, error:'连接超时（8s）', warp:'', ip:null, colo:null, outer:null },
+      done:[1,2,3,4],
+      logs:[
+        ['info', '自动连接服务运行中：NetworkCallback + 12s 重评估'],
+        ['info', '检测到校园网：ssid=CAUC-DORM ipv6=有 vpn=false campus=true → 拉起 usque'],
+        ['err', 'usque 连接失败：外层 IPv6 超时（有路由但公网不通）']
+      ]
+    }
+  };
+
+  // ------------------------------------------------------------ 状态
+  var state = {
+    scene:'ready', tab:'home', step:1,
+    env:null, done:null, setupDone:false, result:null,
+    detecting:false, detStage:0, connecting:false,
+    sheetStep:null, afterSheet:'', editingList:false,
+    logs:[], timers:[], toastTimer:null
+  };
+
+  function clearTimers(){
+    state.timers.forEach(function(id){ clearTimeout(id); });
+    state.timers = [];
+  }
+  function later(fn, ms){
+    var id = setTimeout(fn, ms);
+    state.timers.push(id);
+    return id;
+  }
+  function addLog(lv, m){
+    state.logs.push({ t: stamp(), lv: lv, m: m });
+  }
+  function toast(msg){
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2300);
+  }
+
+  // ------------------------------------------------------------ 状态完成度
+  function isDone(n){
+    if (n === 5) return !!state.setupDone;
+    if (n === 6) return !!state.env.auto;
+    if (n === 7) return !!(state.result && state.result.status === 'active');
+    return state.done.has(n);
+  }
+  function doneCount(){
+    return STEPS.filter(function(s){ return isDone(s.n); }).length;
+  }
+  function refreshTrace(env){
+    var s = SCENES[state.scene];
+    env.trace = clone(env.vpn ? s.traceVpn : s.traceNoVpn);
+  }
+
+  // ------------------------------------------------------------ 免流判定（核心）
+  // 输入：env（SSID / 名单 / IPv6 / 隧道 / trace）；输出：结论 + 三项检查 + 建议
+  function judge(env){
+    var t = env.trace;
+    var inList = env.ssidList.indexOf(env.ssid) >= 0;
+    var campus = inList && env.ipv6;
+    var tunnel = !!env.vpn;
+    var probed = !!(t.ok && t.warp === 'on');
+
+    var checks = [
+      {
+        label:'校园网环境',
+        state: campus ? 'ok' : 'fail',
+        text: campus
+          ? (env.ssid + ' 在名单内 · IPv6 默认路由可用')
+          : (!inList
+              ? ('当前 SSID「' + env.ssid + '」不在校园网名单内')
+              : (env.ssid + ' 有 IPv6 路由，但公网不可达'))
+      },
+      {
+        label:'WARP 隧道',
+        state: tunnel ? 'ok' : 'fail',
+        text: tunnel
+          ? '系统 VPN 已接管 · tun0 已建立（外层走校园 IPv6）'
+          : '隧道未连接 · 流量仍从物理网卡发出'
+      },
+      {
+        label:'出口验证（Cloudflare trace）',
+        state: !t.ok ? 'unknown' : (probed ? 'ok' : 'fail'),
+        text: !t.ok
+          ? ('请求失败：' + t.error)
+          : (probed
+              ? ('warp=on · 出口 ' + t.ip + '（' + t.colo + '）')
+              : ('warp=' + t.warp + ' · 请求未经过 WARP 出口'))
+      }
+    ];
+
+    // 1) trace 不可达 → 无法判定
+    if (!t.ok) {
+      var aUnknown = (env.ipv6 && inList)
+        ? { text:'IPv6 默认路由存在但公网不通：在手机浏览器打开 http://192.168.100.200 注销并重新登录，恢复 IPv6 后再连接 usque。', action:'retry' }
+        : { text:'先连上校园网 CAUC-DORM 并完成认证，再回来重新检测。', action:'guide1' };
+      return {
+        status:'unknown', tone:'unknown', pill:'无法判定', title:'无法判定',
+        desc:'检测请求没有拿到结果，暂时无法确认免流是否生效。',
+        heroDesc:'检测端点不可达，先排查校园网认证与 IPv6 连通性。',
+        checks:checks, advice:aUnknown
+      };
+    }
+
+    // 2) 出口没经过 WARP（warp != on）
+    if (!probed) {
+      if (!tunnel) {
+        if (campus) {
+          return {
+            status:'inactive', tone:'bad', pill:'未生效', title:'免流未生效',
+            desc:'WARP 隧道尚未建立，流量仍直接从校园网物理网卡发出，未进入免流链路。',
+            heroDesc:'WARP 隧道未连接，流量仍走物理网卡。',
+            checks:checks,
+            advice:{ text:'拉起 usque 并点击「连接」，隧道建立后会自动重新检测。', action:'connect' }
+          };
+        }
+        return {
+          status:'inactive', tone:'bad', pill:'未生效', title:'免流未生效',
+          desc: inList
+            ? '当前 Wi-Fi 有 IPv6 路由却不可用，不满足“校园网 IPv6”条件，无法承载免流隧道。'
+            : '当前既不在校园网名单内，也没有可用的 WARP 隧道。',
+          heroDesc:'当前网络不满足免流条件。',
+          checks:checks,
+          advice:{ text:'先连接校园网 CAUC-DORM 并完成认证，按引导完成准备后再检测。', action:'guide1' }
+        };
+      }
+      return {
+        status:'inactive', tone:'bad', pill:'未生效', title:'免流未生效',
+        desc:'系统 VPN 显示已连接，但 Cloudflare 出口没有识别为 WARP，请求未进入 WARP 隧道。',
+        heroDesc:'出口不是 WARP，请重连 usque。',
+        checks:checks,
+        advice:{ text:'断开并重新连接 usque，让隧道重新协商 WARP 出口，再检测一次。', action:'reconnect' }
+      };
+    }
+
+    // 3) warp=on 但系统隧道状态不一致 → 警告
+    if (!tunnel) {
+      return {
+        status:'inconsistent', tone:'warn', pill:'状态不一致', title:'隧道状态不一致',
+        desc:'检测请求经过了 WARP 出口，但系统隧道显示未建立——可能有其他代理或残留路由接管了流量。',
+        heroDesc:'WARP 响应正常，但系统隧道显示未建立。',
+        checks:checks,
+        advice:{ text:'打开 usque 重新连接系统 VPN，确认 tun0 建立后再检测。', action:'connect' }
+      };
+    }
+
+    // 4) warp=on 且隧道在，但不在校园网 IPv6 环境 → 不构成免流
+    if (!campus) {
+      return {
+        status:'offcampus', tone:'warn', pill:'不构成免流', title:'不构成免流',
+        desc: inList
+          ? 'WARP 已开启，但当前 Wi-Fi 缺少可用的 IPv6 默认路由，外层无法走校园 IPv6，不计入校园网免流。'
+          : 'WARP 隧道仍开着，但当前不在校园网（SSID 不在名单），流量走的是蜂窝或其他网络，不构成免流。',
+        heroDesc:'WARP 已开启，但不在校园网 IPv6 环境。',
+        checks:checks,
+        advice: inList
+          ? { text:'切换到有 IPv6 的校园网（CAUC-DORM）并完成认证，再重新检测。', action:'guide1' }
+          : { text:'离开校园网时请手动断开 usque，避免继续消耗蜂窝流量。', action:'disconnect' }
+      };
+    }
+
+    // 5) 三项全部通过 → 生效
+    return {
+      status:'active', tone:'ok', pill:'已生效', title:'免流已生效',
+      desc:'流量经 WARP 隧道从校园 IPv6 发出，公网 IPv4 不经过物理网卡。',
+      heroDesc:'外层走校园 IPv6，流量不过物理 IPv4。',
+      checks:checks,
+      advice:{ text:'链路完整。离开校园网时记得手动断开隧道。', action:null }
+    };
+  }
+
+  // ------------------------------------------------------------ 检测流程
+  function runCheck(){
+    if (state.detecting || state.connecting) return;
+    clearTimers();
+    state.detecting = true;
+    state.detStage = 0;
+    state.result = null;
+    addLog('info', '自检开始：GET https://www.cloudflare.com/cdn-cgi/trace');
+    renderAll();
+
+    later(function(){
+      if (!state.detecting) return;
+      state.detStage = 1; renderAll();
+    }, 430);
+    later(function(){
+      if (!state.detecting) return;
+      state.detStage = 2; renderAll();
+    }, 880);
+    later(function(){
+      if (!state.detecting) return;
+      finishCheck();
+    }, 1280);
+  }
+
+  var RESULT_TOAST = {
+    active:'检测通过：免流已生效 ✓',
+    inactive:'免流未生效，按建议处理',
+    offcampus:'不构成免流，注意流量计费',
+    inconsistent:'隧道状态不一致，请重连 usque',
+    unknown:'无法判定：检测请求失败'
+  };
+
+  function finishCheck(){
+    state.detecting = false;
+    var r = judge(state.env);
+    r.at = stamp();
+    state.result = r;
+
+    if (r.status === 'active') {
+      addLog('ok', '自检通过：warp=on ip=' + state.env.trace.ip + ' colo=' + state.env.trace.colo + ' → 判定：免流已生效');
+    } else if (r.status === 'unknown') {
+      addLog('err', '自检失败：' + state.env.trace.error + ' → 判定：无法判定');
+    } else if (r.status === 'inactive') {
+      addLog('err', '自检未通过：' + r.desc + ' → 判定：免流未生效');
+    } else {
+      addLog('warn', '自检异常：' + r.desc + ' → 判定：' + r.pill);
+    }
+    renderAll();
+    toast(RESULT_TOAST[r.status] || ('判定：' + r.pill));
+  }
+
+  // ------------------------------------------------------------ 连接 / 断开（模拟）
+  function connectUsque(){
+    if (state.connecting || state.detecting) return;
+    if (state.scene === 'v6_broken') {
+      addLog('err', '拉起 usque 失败：外层 IPv6 超时，连接未建立');
+      renderAll();
+      toast('连接失败：校园网 IPv6 不通，先重新认证 IPv6');
+      return;
+    }
+    state.connecting = true;
+    addLog('info', '手动：拉起 usque → 无障碍自动点击「连接」→ 系统 VPN 自动确定');
+    renderPrimary();
+    later(function(){
+      state.connecting = false;
+      state.env.vpn = true;
+      refreshTrace(state.env);
+      addLog('ok', '隧道已建立：tun0 就绪，外层 ' + (state.env.trace.outer || 'udp6 → [2606:4700:104::2]:443'));
+      renderAll();
+      toast('usque 已连接 · tun0 建立');
+      later(function(){ runCheck(); }, 420);
+    }, 1150);
+  }
+
+  function disconnectUsque(){
+    if (state.connecting || state.detecting) return;
+    if (!state.env.vpn) { toast('隧道当前未连接'); return; }
+    state.env.vpn = false;
+    refreshTrace(state.env);
+    addLog('warn', '已手动断开 usque：系统 VPN 关闭，tun0 移除');
+    renderAll();
+    toast('已断开 usque 隧道');
+    if (state.result) later(function(){ runCheck(); }, 420);
+  }
+
+  // ------------------------------------------------------------ 渲染：总览
+  function renderHero(){
+    var e = state.env;
+    var tone = 'neutral', pill = '待检测', time = '尚未检测',
+        title = '等待检测', desc = '点击下方按钮，验证流量是否真的经校园 IPv6 隧道发出。',
+        orbit = 'radar';
+
+    if (state.detecting) {
+      tone = 'detect'; pill = '检测中'; time = '刚刚'; title = '正在检测…'; orbit = 'radar';
+      desc = ['1 / 3　读取当前网络环境', '2 / 3　请求 Cloudflare trace', '3 / 3　判定免流是否生效'][state.detStage] || '';
+    } else if (state.result) {
+      var r = state.result;
+      tone = r.tone; pill = r.pill; time = '检测于 ' + r.at.slice(0, 5);
+      title = r.title; desc = r.heroDesc;
+      orbit = r.tone === 'ok' ? 'shield-check' : (r.tone === 'unknown' ? 'question' : 'alert');
+    }
+
+    $('#hero').dataset.tone = tone;
+    $('#heroPill').textContent = pill;
+    $('#heroTime').textContent = time;
+    $('#heroTitle').textContent = title;
+    $('#heroDesc').textContent = desc;
+    $('#orbitUse').setAttribute('href', '#i-' + orbit);
+
+    $('#mSsid').textContent = e.ssid || '—';
+    $('#mV6').textContent = e.ipv6 ? '有' : '无';
+    $('#mV6').classList.toggle('off', !e.ipv6);
+    $('#mVpn').textContent = e.vpn ? '已连接' : '未连接';
+    $('#mVpn').classList.toggle('off', !e.vpn);
+  }
+
+  function renderPrimary(){
+    var btn = $('#btnCheck');
+    if (state.detecting) {
+      btn.disabled = true;
+      $('#btnCheckIcon').innerHTML = '<span class="spin"></span>';
+      $('#btnCheckText').textContent = '检测中 · ' + (STAGE_NAMES[state.detStage] || '');
+    } else {
+      btn.disabled = state.connecting;
+      $('#btnCheckIcon').innerHTML = icon('radar');
+      $('#btnCheckText').textContent = state.result ? '重新检测' : '检测免流状态';
+    }
+    var ub = $('#btnUsque');
+    if (state.connecting) {
+      ub.disabled = true;
+      ub.innerHTML = '<span class="spin"></span><span>正在拉起 usque…</span>';
+    } else {
+      ub.disabled = state.detecting;
+      ub.innerHTML = icon('pulse') + '<span>打开 usque 并连接</span>';
+    }
+  }
+
+  function emptyHTML(){
+    return '<div class="empty-result">' +
+      '<div class="empty-ic">' + icon('radar') + '</div>' +
+      '<div><b>尚未检测</b><span>检测会逐项验证 3 个条件：校园网环境、WARP 隧道、Cloudflare 出口；并给出「已生效 / 未生效 / 不构成免流 / 无法判定」结论。</span></div>' +
+    '</div>';
+  }
+
+  function detectingHTML(){
+    var e = state.env, st = state.detStage;
+    var rows = [
+      {
+        label:'读取网络环境',
+        desc: st >= 1
+          ? (e.ssid + ' · IPv6 默认路由' + (e.ipv6 ? '可用' : '不可用') + ' · 隧道' + (e.vpn ? '已连接' : '未连接'))
+          : '读取当前 SSID、IPv6 默认路由与系统 VPN 状态…'
+      },
+      {
+        label:'请求 Cloudflare trace',
+        desc: st >= 2
+          ? (e.trace.ok
+              ? ('warp=' + e.trace.warp + (e.trace.warp === 'on' ? (' · 出口 ' + e.trace.ip + '（' + e.trace.colo + '）') : ''))
+              : ('请求失败：' + e.trace.error))
+          : '经隧道访问 cloudflare.com/cdn-cgi/trace…'
+      },
+      {
+        label:'判定免流是否生效',
+        desc: st >= 2 ? '综合三个条件，生成结论与建议操作…' : '三项同时满足才算生效；否则指出卡在哪一环'
+      }
+    ];
+    var list = rows.map(function(r, i){
+      var s = i < st ? 'done' : (i === st ? 'doing' : 'pending');
+      var ck = s === 'done' ? icon('check') : (s === 'doing' ? '<span class="pulse-dot"></span>' : '<span class="idle-dot"></span>');
+      var cls = s === 'done' ? 'is-ok' : (s === 'doing' ? 'is-doing' : 'is-pending');
+      return '<li class="' + cls + '"><span class="ck">' + ck + '</span><div><b>' + r.label + '</b><p>' + esc(r.desc) + '</p></div></li>';
+    }).join('');
+
+    return '<article class="result tone-detect">' +
+      '<div class="result-head">' +
+        '<div class="result-icon"><span class="spin-dark"></span></div>' +
+        '<div class="result-title"><small>免流判定 · 进行中</small><h3>' + (STAGE_NAMES[st] || '检测中') + '…</h3></div>' +
+        '<span class="pill">' + (st + 1) + ' / 3</span>' +
+      '</div>' +
+      '<ul class="checks">' + list + '</ul>' +
+    '</article>';
+  }
+
+  var ADVICE_LABEL = {
+    connect:'打开 usque 并连接',
+    reconnect:'重新连接 usque',
+    retry:'重新检测',
+    guide1:'查看第 1 步引导',
+    disconnect:'断开 usque 隧道'
+  };
+  function actionIcon(a){
+    if (a === 'connect' || a === 'reconnect') return 'pulse';
+    if (a === 'disconnect') return 'x';
+    if (a === 'retry') return 'rotate';
+    if (a === 'guide1') return 'compass';
+    return 'arrow-right';
+  }
+
+  function resultHTML(r){
+    var ic = r.status === 'active' ? 'shield-check'
+      : r.status === 'unknown' ? 'question'
+      : (r.status === 'inactive' ? 'x' : 'alert');
+    var list = r.checks.map(function(c){
+      var cls = c.state === 'ok' ? 'is-ok' : (c.state === 'unknown' ? 'is-unk' : 'is-fail');
+      var glyph = c.state === 'ok' ? 'check' : (c.state === 'unknown' ? 'minus' : 'x');
+      return '<li class="' + cls + '"><span class="ck">' + icon(glyph) + '</span><div><b>' + c.label + '</b><p>' + esc(c.text) + '</p></div></li>';
+    }).join('');
+    var act = (r.advice && r.advice.action)
+      ? '<button class="adv-btn" type="button" data-act="' + r.advice.action + '"' + (state.connecting ? ' disabled' : '') + '>' +
+          icon(actionIcon(r.advice.action)) + '<span>' + (ADVICE_LABEL[r.advice.action] || '继续') + '</span></button>'
+      : '';
+    var adv = r.advice
+      ? '<div class="advice"><p>' + esc(r.advice.text) + '</p>' + act + '</div>'
+      : '';
+
+    return '<article class="result tone-' + r.tone + '">' +
+      '<div class="result-head">' +
+        '<div class="result-icon">' + icon(ic) + '</div>' +
+        '<div class="result-title"><small>免流判定 · ' + esc(r.at.slice(0, 5)) + '</small><h3>' + r.title + '</h3></div>' +
+        '<span class="pill">' + r.pill + '</span>' +
+      '</div>' +
+      '<p class="result-desc">' + esc(r.desc) + '</p>' +
+      '<ul class="checks">' + list + '</ul>' +
+      adv +
+    '</article>';
+  }
+
+  function renderResult(){
+    var host = $('#resultWrap');
+    if (state.detecting) { host.innerHTML = detectingHTML(); return; }
+    if (!state.result) { host.innerHTML = emptyHTML(); return; }
+    host.innerHTML = resultHTML(state.result);
+  }
+
+  function renderPrep(){
+    var count = doneCount();
+    var pct = count / TOTAL_STEPS;
+    var bar = $('#prepRing');
+    bar.style.strokeDasharray = (RING_C * pct).toFixed(1) + ' ' + RING_C.toFixed(1);
+    bar.style.stroke = count === TOTAL_STEPS ? '#10B981' : '#2563EB';
+    $('#prepNum').textContent = count;
+    $('#prepTitle').textContent = count === TOTAL_STEPS ? '准备完成' : '首次使用准备';
+    if (count === TOTAL_STEPS) {
+      $('#prepSub').textContent = TOTAL_STEPS + ' / ' + TOTAL_STEPS + ' 步已完成 · 免流链路已就绪';
+    } else {
+      var next = STEPS.filter(function(s){ return !isDone(s.n); })[0];
+      $('#prepSub').textContent = count + ' / ' + TOTAL_STEPS + ' 已完成 · 下一步：' + (next ? next.title : '');
+    }
+  }
+
+  function renderAuto(){
+    var on = !!state.env.auto;
+    var sw = $('#swAuto');
+    sw.classList.toggle('on', on);
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    $('#autoSub').textContent = on
+      ? (state.env.vpn ? '已开启 · 自动连接服务运行中，隧道在线' : '已开启 · 自动连接服务运行中，等待自动重连')
+      : '已关闭 · 需手动打开 usque 连接';
+  }
+
+  function renderSsids(){
+    var e = state.env, editing = state.editingList;
+    $('#listEdit').hidden = !editing;
+    $('#btnEditList').textContent = editing ? '取消' : '编辑';
+
+    var chips = e.ssidList.map(function(x){
+      return '<span class="chip">' + icon('wifi') + esc(x) + '</span>';
+    });
+    if (e.ssidList.indexOf(e.ssid) < 0) {
+      chips.push('<span class="chip warn">' + icon('alert') + '当前「' + esc(e.ssid) + '」不在名单</span>');
+    } else if (e.ssid) {
+      chips.push('<span class="chip cur">' + icon('check') + '当前已命中</span>');
+    }
+    $('#ssidChips').innerHTML = chips.join('');
+    if (editing) {
+      var inp = $('#ssidInput');
+      if (document.activeElement !== inp) inp.value = e.ssidList.join(', ');
+    }
+  }
+
+  // ------------------------------------------------------------ 渲染：引导
+  function stepStatus(step){
+    var e = state.env, n = step.n, d = isDone(n);
+    var inList = e.ssidList.indexOf(e.ssid) >= 0;
+    if (n === 1) {
+      if (inList) return 'Wi-Fi：' + e.ssid;
+      return d ? ('当前 Wi-Fi：' + e.ssid + '（非校园网）') : '尚未连接校园网 CAUC-DORM';
+    }
+    if (n === 2) return d ? '定位权限：已授权 · 系统“位置信息”已开启' : '定位权限：未授权，无法读取 Wi-Fi 名称';
+    if (n === 3) return d ? '无障碍服务：已开启 · 自动点击就绪' : '无障碍服务：未开启';
+    if (n === 4) return d ? '后台弹出界面：已允许' : '后台弹出界面：未允许';
+    if (n === 5) return d ? 'usque 参数：已确认（端点自定义 · 仅 IPv6）' : 'usque 参数：待设置（7 项）';
+    if (n === 6) return d ? '自动模式：开 · 自动连接服务运行中' : '自动模式：关 · 自动连接服务未运行';
+    if (state.detecting) return '检测进行中：读取网络环境并请求 trace…';
+    if (!state.result) return '尚未检测';
+    return '上次判定：' + state.result.pill + '（' + state.result.at.slice(0, 5) + '）';
+  }
+
+  // 首次使用 usque 设置向导卡片（与 app 同款：标题 + 4 条操作 + 7 项参数表 + 三个按钮）
+  function wizardHTML(){
+    var rows = USQUE_FIELDS.map(function(f){
+      return '<div class="wz-row"><span>' + esc(f.k) + '</span><code>' + esc(f.v) + '</code></div>';
+    }).join('');
+    return '<div class="wz" id="wizardCard">' +
+      '<div class="wz-head"><b>首次使用设置向导（只需做一次）</b><span class="wz-badge todo">待设置</span></div>' +
+      '<p class="wz-lead">打开 usque，按下面 4 步操作，最后回到本页确认。</p>' +
+      '<ol class="wz-steps">' +
+        '<li>点「打开 usque」→ 底部「设置」→「高级网络设置」。</li>' +
+        '<li>端点选择点「自定义」→ 下方选「手动输入」，填写下表 7 项：' +
+          '<div class="wz-table">' + rows + '</div>' +
+        '</li>' +
+        '<li>点底部「应用修改」→ 断开 usque → 重新点「连接」。</li>' +
+        '<li>回到本页，点「我已按上表设好 usque」。</li>' +
+      '</ol>' +
+      '<div class="wz-btns">' +
+        '<button class="wz-btn" id="wzCopy" type="button">' + icon('copy') + '<span>复制 usque 参数</span></button>' +
+        '<button class="wz-btn primary" id="wzOpen" type="button">' + icon('pulse') + '<span>打开 usque</span></button>' +
+      '</div>' +
+      '<button class="wz-btn confirm" id="wzDone" type="button">' + icon('shield-check') + '<span>我已按上表设好 usque</span></button>' +
+    '</div>';
+  }
+
+  function renderGuide(){
+    var count = doneCount();
+    $('#guideSub').textContent = '按 ' + TOTAL_STEPS + ' 步完成一次配置，之后全程自动';
+    $('#guideTotal').textContent = '/ ' + TOTAL_STEPS + ' 已完成';
+    $('#guideCount').textContent = count;
+    $('#guideBar').style.width = (count / TOTAL_STEPS * 100).toFixed(1) + '%';
+
+    $('#stepper').innerHTML = STEPS.map(function(s, i){
+      var d = isDone(s.n), cur = state.step === s.n;
+      var line = (i > 0 && isDone(STEPS[i - 1].n)) ? ' line-on' : '';
+      return '<button class="snode' + (d ? ' done' : '') + (cur ? ' cur' : '') + line + '" data-step="' + s.n + '" type="button" role="tab" aria-selected="' + cur + '" title="第 ' + s.n + ' 步：' + esc(s.title) + '">' +
+        '<span class="snode-dot">' + (d ? icon('check') : s.n) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var step = STEPS[state.step - 1];
+    var d = isDone(step.n);
+    var isWz = !!step.wizard;
+    var statusCls = d ? 'on' : ((step.n === TOTAL_STEPS && state.detecting) ? 'busy' : '');
+    var actIcon = d ? 'check' : (step.n === TOTAL_STEPS ? 'radar' : 'arrow-right');
+    var actLabel = (d && step.n === TOTAL_STEPS) ? '重新检测免流状态'
+      : (d && step.n === 6) ? '自动模式已开启'
+      : step.actionLabel;
+
+    $('#stepHost').innerHTML = '<article class="step-card' + (d ? ' is-done' : '') + (isWz ? ' wz-on' : '') + '" data-step="' + step.n + '">' +
+      '<div class="step-top">' +
+        '<div class="step-ic">' + icon(step.icon) + '</div>' +
+        '<div class="step-heading">' +
+          '<span class="step-eyebrow">STEP ' + pad2(step.n) + ' / ' + pad2(TOTAL_STEPS) + '</span>' +
+          '<h2>' + step.title + '</h2>' +
+        '</div>' +
+        '<span class="step-state ' + (d ? 'done' : 'todo') + '">' + (d ? '已完成' : '待完成') + '</span>' +
+      '</div>' +
+      (step.why ? '<p class="step-why">' + step.why + '</p>' : '') +
+      (step.tip ? '<div class="step-tip">' + icon('info') + '<p>' + step.tip + '</p></div>' : '') +
+      '<div class="step-status"><span class="sd ' + statusCls + '"></span><span>' + esc(stepStatus(step)) + '</span></div>' +
+      (isWz
+        ? (d
+            ? '<div class="wz-done">' + icon('check') + '<span>已按上表设好 usque</span></div>'
+            : wizardHTML())
+        : '<button class="step-action' + (d ? ' is-done' : '') + '" id="stepAction" type="button">' + icon(actIcon) + '<span>' + actLabel + '</span></button>') +
+    '</article>';
+
+    $('#btnPrev').disabled = state.step === 1;
+    var activeLast = !!(state.result && state.result.status === 'active');
+    $('#btnNextText').textContent = state.step === TOTAL_STEPS
+      ? (activeLast ? '返回总览' : '完成并检测免流')
+      : (d ? '下一步' : '完成本步并继续');
+  }
+
+  // ------------------------------------------------------------ 渲染：日志
+  function renderLogs(){
+    var box = $('#logBox');
+    box.innerHTML = state.logs.length
+      ? state.logs.map(function(l){
+          return '<div class="log-row">' +
+            '<span class="log-t">' + l.t + '</span>' +
+            '<span class="log-lv ' + l.lv + '">' + LV_NAME[l.lv] + '</span>' +
+            '<span class="log-m">' + esc(l.m) + '</span>' +
+          '</div>';
+        }).join('')
+      : '<div class="log-row"><span class="log-m">暂无日志</span></div>';
+    $('#logCount').textContent = state.logs.length + ' 条';
+    if (state.tab === 'logs') {
+      var sc = $('#screenScroll');
+      sc.scrollTop = sc.scrollHeight;
+    }
+  }
+
+  function renderAll(){
+    renderHero();
+    renderPrimary();
+    renderResult();
+    renderPrep();
+    renderAuto();
+    renderSsids();
+    renderGuide();
+    renderLogs();
+  }
+
+  // ------------------------------------------------------------ 导航与交互
+  function setTab(tab){
+    state.tab = tab;
+    $$('.view').forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + tab); });
+    $$('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === tab); });
+    var sc = $('#screenScroll');
+    if (tab === 'logs') { renderLogs(); sc.scrollTop = sc.scrollHeight; }
+    else {
+      if (tab === 'guide') renderGuide();
+      sc.scrollTop = 0;
+    }
+  }
+
+  function goStep(n){
+    state.step = Math.max(1, Math.min(TOTAL_STEPS, n));
+    renderGuide();
+    $('#screenScroll').scrollTop = 0;
+  }
+
+  function onStepAction(){
+    var n = state.step;
+    if (n === TOTAL_STEPS) { setTab('home'); runCheck(); return; }
+    if (n === 6) {
+      if (!state.env.auto) {
+        state.env.auto = true;
+        addLog('ok', '自动模式：开（自动连接服务启动）');
+        renderAll();
+        toast('自动模式已开启');
+      } else {
+        toast('自动模式已是开启状态');
+      }
+      return;
+    }
+    openSheet(n);
+  }
+
+  function onNext(){
+    var n = state.step;
+    if (n === TOTAL_STEPS) {
+      var active = !!(state.result && state.result.status === 'active');
+      setTab('home');
+      if (!active) runCheck();
+      return;
+    }
+    var msg = '';
+    if (!isDone(n)) {
+      if (n === 6) state.env.auto = true;
+      else if (n === 5) state.setupDone = true;
+      else state.done.add(n);
+      addLog('ok', n === 5
+        ? '首次设置向导：已确认按参数设好 usque'
+        : ('引导步骤 ' + n + ' 已完成：' + STEPS[n - 1].title));
+      msg = n === 6 ? '第 6 步已完成 · 自动模式已开启'
+        : (n === 5 ? 'usque 参数已确认 ✓' : ('第 ' + n + ' 步已完成 ✓'));
+    }
+    state.step = Math.min(TOTAL_STEPS, n + 1);
+    renderAll();
+    $('#screenScroll').scrollTop = 0;
+    if (msg) toast(msg);
+  }
+
+  function toggleAuto(){
+    state.env.auto = !state.env.auto;
+    addLog(state.env.auto ? 'ok' : 'warn', state.env.auto ? '自动模式：开（自动连接服务启动）' : '自动模式：关（自动连接服务停止）');
+    renderAll();
+    toast(state.env.auto ? '自动模式已开启' : '自动模式已关闭');
+  }
+
+  function toggleEditList(){
+    state.editingList = !state.editingList;
+    renderSsids();
+    if (state.editingList) {
+      var inp = $('#ssidInput');
+      inp.value = state.env.ssidList.join(', ');
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  function saveList(){
+    var raw = $('#ssidInput').value.trim();
+    var list = raw.split(/[,，\s]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    list = list.filter(function(v, i, arr){ return arr.indexOf(v) === i; });
+    if (!list.length) { toast('至少保留一个 SSID'); return; }
+    state.env.ssidList = list;
+    state.editingList = false;
+    addLog('info', '校园网名单更新：' + list.join(', '));
+    renderAll();
+    toast('名单已更新，重新检测后按新名单判定');
+  }
+
+  function loadScene(key){
+    var s = SCENES[key];
+    if (!s) return;
+    clearTimers();
+    closeSheet();
+    state.scene = key;
+    clock = 3600 + 38 * 60 + 4;
+    state.env = clone(s.env);
+    refreshTrace(state.env);
+    state.done = new Set(s.done);
+    state.result = null;
+    state.detecting = false;
+    state.detStage = 0;
+    state.connecting = false;
+    state.editingList = false;
+    state.step = 1;
+    state.tab = 'home';
+    state.logs = s.logs.map(function(pair){ return { t: stamp(), lv: pair[0], m: pair[1] }; });
+    $('#sceneHint').textContent = s.hint;
+    $$('.scene').forEach(function(b){ b.classList.toggle('active', b.dataset.scene === key); });
+    setTab('home');
+    renderAll();
+    $('#screenScroll').scrollTop = 0;
+  }
+
+  // ------------------------------------------------------------ 底部弹层（模拟系统设置）
+  function fillSheet(title, body, mock, confirm, badge){
+    clearTimeout(state.toastTimer);
+    $('#toast').classList.remove('show');
+    $('.sheet-badge').textContent = badge || '系统设置 · 模拟';
+    $('#sheetTitle').textContent = title;
+    $('#sheetBody').textContent = body;
+    $('#sheetMock').innerHTML = mock.map(function(m){
+      var val = m.plain
+        ? '<em class="mono">' + esc(m.value) + '</em>'
+        : '<em>' + esc(m.value) + '</em><i class="mock-sw ' + (m.on ? 'on' : '') + '"></i>';
+      return '<div class="mock-row"><span>' + esc(m.label) + '</span>' + val + '</div>';
+    }).join('');
+    $('#sheetConfirm').textContent = confirm;
+    $('#sheetLayer').classList.add('show');
+    $('#sheetLayer').setAttribute('aria-hidden', 'false');
+  }
+
+  function openSheet(n){
+    var s = STEPS[n - 1].sheet;
+    if (!s) return;
+    state.sheetStep = n;
+    state.afterSheet = '';
+    fillSheet(s.title, s.body, s.mock, s.confirm);
+    $('#sheetCancel').textContent = '暂不设置';
+  }
+
+  function openGenericSheet(title, body, mock, confirm, afterMsg, badge){
+    state.sheetStep = null;
+    state.afterSheet = afterMsg || '';
+    fillSheet(title, body, mock, confirm, badge);
+    $('#sheetCancel').textContent = '关闭';
+  }
+
+  function openBatterySheet(){
+    openGenericSheet(
+      '电池优化白名单（模拟）',
+      '小米请在 应用信息 → 省电策略 选「无限制」并允许自启动，防止自动连接服务被系统清理；也可用 adb：cmd deviceidle whitelist +cn.campusfree.app。',
+      [
+        { label:'省电策略', value:'无限制', on:true },
+        { label:'自启动', value:'已允许', on:true },
+        { label:'后台运行', value:'已允许', on:true }
+      ],
+      '已设置，返回应用',
+      '已加入电池优化白名单'
+    );
+  }
+
+  function openVpnSheet(){
+    openGenericSheet(
+      '系统 VPN 设置（默认即关闭）',
+      'Android 默认“始终开启的 VPN”与“屏蔽未使用 VPN 的所有连接”均为关闭，无需改动。如果此前手动开启过，请保持关闭：开启后不连 usque 时手机将完全没网，而免流并不依赖它们。',
+      [
+        { label:'始终开启的 VPN', value:'默认关闭', on:false },
+        { label:'屏蔽未使用 VPN 的所有连接', value:'默认关闭', on:false }
+      ],
+      '知道了，返回应用',
+      '系统 VPN 两项保持默认关闭即可'
+    );
+  }
+
+  function closeSheet(){
+    $('#sheetLayer').classList.remove('show');
+    $('#sheetLayer').setAttribute('aria-hidden', 'true');
+    state.sheetStep = null;
+    state.afterSheet = '';
+  }
+
+  function confirmSheet(){
+    var n = state.sheetStep;
+    var after = state.afterSheet;
+    closeSheet();
+    if (!n) { toast(after || '已返回应用'); return; }
+    if (n === 6) state.env.auto = true;
+    else state.done.add(n);
+    addLog('ok', '引导步骤 ' + n + ' 已完成：' + STEPS[n - 1].title);
+    renderAll();
+    toast('第 ' + n + ' 步已完成 ✓');
+  }
+
+  function onAdviceClick(ev){
+    var b = ev.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    var act = b.dataset.act;
+    if (act === 'connect' || act === 'reconnect') connectUsque();
+    else if (act === 'retry') runCheck();
+    else if (act === 'disconnect') disconnectUsque();
+    else if (act === 'guide1') { state.step = 1; setTab('guide'); }
+  }
+
+  function copyText(text, ok, fail){
+    var fallback = function(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok();
+      } catch (e) {
+        fail();
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function copyLogs(){
+    var text = state.logs.map(function(l){ return l.t + ' [' + LV_NAME[l.lv] + '] ' + l.m; }).join('\n');
+    copyText(text,
+      function(){ toast('已复制 ' + state.logs.length + ' 条日志'); },
+      function(){ toast('复制失败，请手动选择文本'); });
+  }
+
+  // ------------------------------------------------------------ 首次使用向导（usque 参数）
+  function copyUsqueParams(){
+    copyText(USQUE_PARAMS, function(){
+      addLog('info', '向导：已复制 usque 参数到剪贴板');
+      renderLogs();
+      toast('已复制 usque 参数，可粘贴到 usque 输入框或备忘录');
+    }, function(){
+      toast('复制失败，请手动选择参数文本');
+    });
+  }
+
+  function openUsqueFromWizard(){
+    addLog('info', '向导：打开 usque（去 设置 → 高级网络设置）');
+    renderLogs();
+    openGenericSheet(
+      'usque · 高级网络设置（模拟）',
+      '端点选择点「自定义」→ 下方选「手动输入」，按下面 7 项填写，再点底部「应用修改」。',
+      USQUE_FIELDS.map(function(f){ return { label:f.k, value:f.v, plain:true }; }),
+      '已点「应用修改」',
+      '已应用修改，断开 usque 后重新点「连接」',
+      'usque · 模拟'
+    );
+  }
+
+  function finishWizard(){
+    state.setupDone = true;
+    state.step = 5;
+    addLog('ok', '首次设置向导：已确认按参数设好 usque');
+    renderAll();
+    toast('已记录。之后连上校园网会自动开启隧道');
+  }
+
+  function showWizard(){
+    state.step = 5;
+    addLog('info', state.setupDone ? '首次设置向导：定位到第 5 步（已完成）' : '首次设置向导：定位到第 5 步');
+    renderAll();
+    setTab('guide');
+    $('#screenScroll').scrollTop = 0;
+    toast(state.setupDone ? '首次设置向导已完成' : '已定位到首次设置向导（第 5 步）');
+  }
+
+  // ------------------------------------------------------------ 绑定事件
+  function bind(){
+    $$('.scene').forEach(function(b){
+      b.addEventListener('click', function(){ loadScene(b.dataset.scene); });
+    });
+    $$('[data-jump]').forEach(function(b){
+      b.addEventListener('click', function(){ setTab(b.dataset.jump); });
+    });
+    $$('.tab').forEach(function(b){
+      b.addEventListener('click', function(){ setTab(b.dataset.tab); });
+    });
+
+    $('#btnCheck').addEventListener('click', runCheck);
+    $('#btnUsque').addEventListener('click', connectUsque);
+    $('#prepCard').addEventListener('click', function(){ setTab('guide'); });
+    $('#btnLogTop').addEventListener('click', function(){ setTab('logs'); });
+
+    $('#swAuto').addEventListener('click', toggleAuto);
+    $('#btnEditList').addEventListener('click', toggleEditList);
+    $('#btnSaveList').addEventListener('click', saveList);
+    $('#ssidInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') saveList(); });
+
+    $('#btnPrev').addEventListener('click', function(){ if (state.step > 1) goStep(state.step - 1); });
+    $('#btnNext').addEventListener('click', onNext);
+    $('#stepper').addEventListener('click', function(e){
+      var n = e.target.closest('[data-step]');
+      if (n) goStep(Number(n.dataset.step));
+    });
+    $('#stepHost').addEventListener('click', function(e){
+      if (e.target.closest('#wzCopy')) { copyUsqueParams(); return; }
+      if (e.target.closest('#wzOpen')) { openUsqueFromWizard(); return; }
+      if (e.target.closest('#wzDone')) { finishWizard(); return; }
+      if (e.target.closest('#stepAction')) onStepAction();
+    });
+    $('#resultWrap').addEventListener('click', onAdviceClick);
+
+    $('#btnBattery').addEventListener('click', openBatterySheet);
+    $('#btnVpnSet').addEventListener('click', openVpnSheet);
+    $('#btnWizard').addEventListener('click', showWizard);
+    $('#btnCopyLog').addEventListener('click', copyLogs);
+
+    $('#sheetConfirm').addEventListener('click', confirmSheet);
+    $('#sheetCancel').addEventListener('click', closeSheet);
+    $('#sheetX').addEventListener('click', closeSheet);
+    $('#sheetLayer').addEventListener('click', function(e){
+      if (e.target === $('#sheetLayer')) closeSheet();
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && $('#sheetLayer').classList.contains('show')) closeSheet();
+    });
+  }
+
+  bind();
+  loadScene('ready');
+})();
+</script>
+</body>
+</html>

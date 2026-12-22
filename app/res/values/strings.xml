@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">校园网免流</string>
+    <string name="a11y_label">校园网免流 · 自动连接</string>
+    <string name="a11y_desc">当检测到已连接校园网且存在 IPv6 默认路由时，自动点击 usque 的“连接”按钮并确认系统 VPN 授权弹窗。仅在你打开“自动模式”时工作。</string>
+</resources>

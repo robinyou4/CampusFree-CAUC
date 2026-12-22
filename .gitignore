@@ -1,0 +1,32 @@
+# 签名密钥与私有文件（严禁提交）
+*.keystore
+*.jks
+.workbuddy/
+*.miora
+
+# 构建中间产物
+/build/
+/newapp/build/
+/newapp/newapp/
+**/*.class
+**/*.dex
+*.idsig
+*.zip
+
+# 调试 / 测试残留
+newapp/_*
+newapp/tools/shots/
+newapp/tools/*.out.json
+newapp/tools/*out.json
+newapp/tools/*.txt
+
+# 第三方大体积安装包（usque 不随仓库分发）
+dist/usque-*.apk
+
+# 系统垃圾文件
+.DS_Store
+Thumbs.db
+
+# 根目录旧版 APK 与 newapp 内构建产物（仅提交 dist/ 下的成品）
+/CampusFree-v1.0.apk
+/newapp/*.apk
