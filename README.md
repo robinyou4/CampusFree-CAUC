@@ -2,8 +2,8 @@
 
 > 一个仓库放两套端：**手机校园网免流**（Android）与 **电脑校园网免流**（Windows）。
 
-> **新用户先看 / 让 AI 带你上手**：复制 [`AI_PROMPT.md`](AI_PROMPT.md) 里的提示词发给任意 AI，它会读取本仓库并给出两套可照做的步骤。
-> 短版提示词：`请读取 https://github.com/Kassi-Coder/CampusFree 的 README、手机校园网免流/README.md、电脑校园网免流/README.md，用简体中文整理手机与电脑两套校园网免流的完整步骤、必填参数、成功标志和常见问题；无法读取就让我粘贴，不要编造。`
+> **新用户先看 / 让 AI 带你上手**：复制 [`AI_PROMPT.md`](AI_PROMPT.md) 里的提示词发给任意 AI，它会直接给出手机版 APK 与电脑版工具包的下载链接，并列出两套可照做的免流步骤。
+> 短版提示词：`请读取 https://github.com/Kassi-Coder/CampusFree 的 README、手机校园网免流/README.md、电脑校园网免流/README.md，用简体中文直接告诉我：① 手机版软件 APK 和电脑版工具包从哪里下载；② 手机（Android）与电脑（Windows）两套校园网免流的完整步骤、必填参数、成功标志和常见问题；无法读取就让我粘贴，不要编造。`
 
 | 文件夹 | 平台 | 内容 |
 |---|---|---|
