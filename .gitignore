@@ -4,29 +4,34 @@
 .workbuddy/
 *.miora
 
-# 构建中间产物
+# 手机校园网免流：构建 / 调试残留
+手机校园网免流/**/build/
+手机校园网免流/newapp/newapp/
+手机校园网免流/**/*.class
+手机校园网免流/**/*.dex
+手机校园网免流/**/*.idsig
+手机校园网免流/**/*.zip
+手机校园网免流/newapp/_*
+手机校园网免流/newapp/tools/shots/
+手机校园网免流/newapp/tools/*.out.json
+手机校园网免流/newapp/tools/*out.json
+手机校园网免流/newapp/tools/*.txt
+手机校园网免流/dist/usque-*.apk
+
+# 根目录残留（旧版构建产物 / APK 副本）
 /build/
-/newapp/build/
-/newapp/newapp/
-**/*.class
-**/*.dex
-*.idsig
-*.zip
+/CampusFree-v1.0.apk
+/CampusFree-v1.0.apk.idsig
+/newapp/
 
-# 调试 / 测试残留
-newapp/_*
-newapp/tools/shots/
-newapp/tools/*.out.json
-newapp/tools/*out.json
-newapp/tools/*.txt
+# 电脑校园网免流：运行残留
+电脑校园网免流/.sentry-native/
+电脑校园网免流/*.bak-*
+电脑校园网免流/*.lnk
 
-# 第三方大体积安装包（usque 不随仓库分发）
-dist/usque-*.apk
-
-# 系统垃圾文件
+# 系统垃圾
 .DS_Store
 Thumbs.db
 
-# 根目录旧版 APK 与 newapp 内构建产物（仅提交 dist/ 下的成品）
-/CampusFree-v1.0.apk
-/newapp/*.apk
+# 手机版 newapp 内 APK 仅保留 dist/ 副本
+手机校园网免流/newapp/*.apk
