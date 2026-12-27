@@ -3,8 +3,8 @@
 > 一个仓库放两套端：**手机校园网免流**（Android）与 **电脑校园网免流**（Windows）。
 
 > **新用户先看 / 让 AI 带你上手**：按需复制 [`AI_PROMPT.md`](AI_PROMPT.md) 里的**其中一段**提示词发给任意 AI：
-> - **要手机版**（手机免流全部软件 + 步骤）：`请读取 https://github.com/Kassi-Coder/CampusFree 的 README 和 手机校园网免流/README.md，用简体中文直接告诉我手机版校园网免流要装的全部软件（usque 与 CampusFree APK）的下载链接、安装步骤、usque 必填参数、成功标志和常见问题；读不到就让我粘贴，不要编造，不要索要账号密码。`
-> - **要电脑版**（电脑免流全部工具 + 步骤）：`请读取 https://github.com/Kassi-Coder/CampusFree 的 README 和 电脑校园网免流/README.md，用简体中文直接告诉我电脑版校园网免流需要的全部工具（工具包 zip 及各文件用途）的下载链接、使用步骤和注意事项；读不到就让我粘贴，不要编造，不要索要账号密码。`
+> - **要手机版**（手机免流全部软件 + 步骤）：`请读取 https://github.com/robinyou4/CampusFree 的 README 和 手机校园网免流/README.md，用简体中文直接告诉我手机版校园网免流要装的全部软件（usque 与 CampusFree APK）的下载链接、安装步骤、usque 必填参数、成功标志和常见问题；读不到就让我粘贴，不要编造，不要索要账号密码。`
+> - **要电脑版**（电脑免流全部工具 + 步骤）：`请读取 https://github.com/robinyou4/CampusFree 的 README 和 电脑校园网免流/README.md，用简体中文直接告诉我电脑版校园网免流需要的全部工具（工具包 zip 及各文件用途）的下载链接、使用步骤和注意事项；读不到就让我粘贴，不要编造，不要索要账号密码。`
 
 | 文件夹 | 平台 | 内容 |
 |---|---|---|
@@ -13,7 +13,7 @@
 
 ## 快速下载
 
-- 手机版 APK：[`手机校园网免流/dist/CampusFree-newui-v2.0.apk`](手机校园网免流/dist/CampusFree-newui-v2.0.apk)（[Releases](https://github.com/Kassi-Coder/CampusFree/releases) 也提供下载）
+- 手机版 APK：[`手机校园网免流/dist/CampusFree-newui-v2.0.apk`](手机校园网免流/dist/CampusFree-newui-v2.0.apk)（[Releases](https://github.com/robinyou4/CampusFree/releases) 也提供下载）
 - 手机版完整说明：[`手机校园网免流/README.md`](手机校园网免流/README.md)
 - 电脑版说明：[`电脑校园网免流/README.md`](电脑校园网免流/README.md)
 
