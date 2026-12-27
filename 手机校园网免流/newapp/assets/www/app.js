@@ -100,6 +100,7 @@ var state = {
   flags:{ locPerm:false, locOn:false, a11y:false, a11yBound:false, overlay:false, setupDone:false, watching:false, usque:false },
   logs:[], result:null, detecting:false, detStage:0, connecting:false,
   repairing:false, repairMsg:'', repairSummary:'', repairDone:false, repairOk:false, repairSteps:[],
+  ka:{ on:true, running:false, active:false, lastTs:0, lastOk:false, msg:'', portal:-1, nextIn:-1 },
   editingList:false, editList:[], timers:[], toastTimer:null, raw:null
 };
 var pendingCheck = null, checkStart = 0, checkSeq = 0;
@@ -339,6 +340,16 @@ function applyState(st){
     usque: !!st.usque,
     v6Cernet: !!st.v6Cernet
   };
+  state.ka = {
+    on: !!st.kaOn,
+    running: !!st.kaRunning,
+    active: !!st.kaActive,
+    lastTs: st.kaLastTs || 0,
+    lastOk: !!st.kaLastOk,
+    msg: st.kaMsg || '',
+    portal: typeof st.kaPortal === 'number' ? st.kaPortal : -1,
+    nextIn: typeof st.kaNextInSec === 'number' ? st.kaNextInSec : -1
+  };
   state.raw = st;
 }
 
@@ -363,7 +374,7 @@ function sync(){
     state.tab, state.step, state.editingList, state.detecting, state.connecting,
     state.repairing, state.repairMsg, state.repairSummary, state.repairDone, state.repairOk,
     state.repairSteps.map(function(s){ return s.label + ':' + s.state + ':' + s.text; }).join('|'),
-    state.env, state.flags, state.logs.length, tail,
+    state.env, state.flags, state.ka, state.logs.length, tail,
     state.result ? [state.result.at, state.result.status, state.result.title, state.result.pill] : null
   ]);
   if (sig !== lastSig) {
@@ -460,6 +471,25 @@ function turnAutoOn(){
   renderAll();
   toast('自动模式已开启');
   later(sync, 450);
+}
+
+function toggleKeepalive(){
+  if (!CF) { toast('原生桥不可用'); return; }
+  var next = !state.ka.on;
+  state.ka.on = next;
+  CF.toggleKeepalive(next);
+  renderAll();
+  toast(next ? '防踢保活已开启 · 每 10 分钟向校内免费服务器发少量报文' : '防踢保活已关闭');
+  later(sync, 500);
+}
+
+function kaNow(){
+  if (!CF) { toast('原生桥不可用'); return; }
+  if (!state.ka.on) { toast('请先打开防踢保活开关'); return; }
+  CF.keepaliveNow();
+  toast('正在执行一次保活（校内免费目标直连）…');
+  later(sync, 1800);
+  later(sync, 6000);
 }
 
 function toggleEditList(){
@@ -776,6 +806,26 @@ function renderHero(){
       : '已关闭 · 需手动连接 usque';
   }
 
+  function renderKeepalive(){
+    var k = state.ka;
+    var sw = $('#swKeepalive');
+    if (!sw) return;
+    sw.classList.toggle('on', k.on);
+    sw.setAttribute('aria-checked', k.on ? 'true' : 'false');
+    var btn = $('#btnKaNow');
+    if (btn) btn.disabled = !k.on;
+    var sub = $('#kaSub');
+    if (!k.on) { sub.textContent = '已关闭 · 长时间无 IPv4 流量可能被校园网踢下线'; return; }
+    if (!k.active) { sub.textContent = '已开启 · 休眠中（连上名单内校园网自动生效）'; return; }
+    if (!k.lastTs) { sub.textContent = '已开启 · 正在执行首次保活…'; return; }
+    var d = new Date(k.lastTs);
+    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var ptxt = k.portal === 1 ? '门户在线' : (k.portal === 0 ? '门户离线' : (k.lastOk ? '已发包' : '状态未知'));
+    var s = '已开启 · 上次 ' + hm + ' ' + ptxt;
+    if (k.nextIn >= 0) s += ' · ' + (k.nextIn >= 60 ? Math.max(1, Math.round(k.nextIn / 60)) + ' 分钟后' : (k.nextIn + ' 秒后')) + '再保活';
+    sub.textContent = s;
+  }
+
   function renderEditList(){
     var host = $('#ssidEditList');
     if (!host) return;
@@ -938,6 +988,7 @@ function renderHero(){
     renderResult();
     renderPrep();
     renderAuto();
+    renderKeepalive();
     renderSsids();
     renderGuide();
     renderLogs();
@@ -1023,6 +1074,8 @@ function bind(){
   $('#prepCard').addEventListener('click', function(){ setTab('guide'); });
   $('#btnLogTop').addEventListener('click', function(){ setTab('logs'); });
   $('#swAuto').addEventListener('click', toggleAuto);
+  $('#swKeepalive').addEventListener('click', toggleKeepalive);
+  $('#btnKaNow').addEventListener('click', kaNow);
   $('#btnEditList').addEventListener('click', toggleEditList);
   $('#btnSaveList').addEventListener('click', saveList);
   $('#btnAddSsid').addEventListener('click', addSsid);

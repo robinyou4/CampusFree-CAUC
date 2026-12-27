@@ -16,6 +16,7 @@ newapp/
   java/cn/campusfree/newui/
     MainActivity.java               # WebView 容器 + Bridge（@JavascriptInterface）+ trace 检测 + 系统设置跳转
     WatchService.java               # 自动连接服务：网络回调 + 12s 重评估 → 拉起 usque（12s 节流 / 4 次 / 60s 冷却）
+    KeepAlive.java                  # 防踢保活（对齐电脑端）：10min 校内目标发包 + chkstatus 在线检查 + 240s 掉线通知冷却；iface-tools 绕过 VPN 走 wlan0
     AutoClickService.java           # 无障碍：MIUI 确认页「始终允许」/ usque「连接」/ 系统 VPN「确定」
     NetState.java / Prefs.java / LogBuf.java / BootReceiver.java
   res/                              # strings / 无障碍配置 / 图标

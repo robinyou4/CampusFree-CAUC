@@ -15,7 +15,7 @@
 ## 快速下载
 
 - 手机版 APK：[`手机校园网免流/dist/CampusFree-newui-v2.0.apk`](手机校园网免流/dist/CampusFree-newui-v2.0.apk)（[Releases](https://github.com/robinyou4/CampusFree-CAUC/releases) 也提供下载）
-- 手机版完整说明：[`手机校园网免流/README.md`](手机校园网免流/README.md)
+- 手机版完整说明：[`手机校园网免流/README.md`](手机校园网免流/README.md)（内置自动连接 usque + 防踢保活，防踢保活与电脑版一样每 10 分钟向校内免费目标发少量报文防门户踢下线，总览页可独立开关）
 - 电脑版说明：[`电脑校园网免流/README.md`](电脑校园网免流/README.md)
 
 ## 仓库结构

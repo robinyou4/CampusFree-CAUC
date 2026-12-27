@@ -17,7 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 fs.mkdirSync(prof, { recursive: true });
 
 const STUB = `
-window.__stub = { ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, v6Cernet:true, vpn:false, auto:true, watching:true, usque:true, locPerm:true, locOn:true, a11y:true, a11yBound:true, overlay:true, setupDone:false };
+window.__stub = { ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, v6Cernet:true, vpn:false, auto:true, watching:true, usque:true, locPerm:true, locOn:true, a11y:true, a11yBound:true, overlay:true, setupDone:false, kaOn:true, kaRunning:true, kaActive:true, kaLastTs:0, kaLastOk:false, kaMsg:'', kaPortal:-1, kaNextInSec:-1 };
 window.__calls = [];
 window.__traceMode = 'auto';
 window.__repairMode = 'ok';
@@ -27,10 +27,12 @@ window.__logs = [
   {t:'02:47:03', m:'usque 连接失败：请求超时'}
 ];
 window.CF = {
-  state: function(){ var s = window.__stub; return JSON.stringify({ ssid:s.ssid||'', ssidList:s.ssidList, ipv6:s.ipv6, v6Cernet:s.v6Cernet, vpn:s.vpn, auto:s.auto, watching:s.watching, usque:s.usque, locPerm:s.locPerm, locOn:s.locOn, a11y:s.a11y, a11yBound:s.a11yBound, overlay:s.overlay, setupDone:s.setupDone }); },
+  state: function(){ var s = window.__stub; return JSON.stringify({ ssid:s.ssid||'', ssidList:s.ssidList, ipv6:s.ipv6, v6Cernet:s.v6Cernet, vpn:s.vpn, auto:s.auto, watching:s.watching, usque:s.usque, locPerm:s.locPerm, locOn:s.locOn, a11y:s.a11y, a11yBound:s.a11yBound, overlay:s.overlay, setupDone:s.setupDone, kaOn:s.kaOn, kaRunning:s.kaRunning, kaActive:s.kaActive, kaLastTs:s.kaLastTs, kaLastOk:s.kaLastOk, kaMsg:s.kaMsg, kaPortal:s.kaPortal, kaNextInSec:s.kaNextInSec }); },
   logs: function(){ return JSON.stringify(window.__logs); },
   action: function(n){ window.__calls.push(['action', n]); },
   toggleAuto: function(on){ window.__calls.push(['toggleAuto', on]); window.__stub.auto = on; window.__stub.watching = on; },
+  toggleKeepalive: function(on){ window.__calls.push(['toggleKeepalive', on]); window.__stub.kaOn = on; window.__stub.kaRunning = on; },
+  keepaliveNow: function(){ window.__calls.push(['keepaliveNow']); setTimeout(function(){ window.__stub.kaLastTs = Date.now(); window.__stub.kaLastOk = true; window.__stub.kaPortal = 1; window.__stub.kaNextInSec = 599; }, 300); },
   saveSsids: function(raw){ window.__calls.push(['saveSsids', raw]); try { window.__stub.ssidList = JSON.parse(raw); } catch(e){ window.__stub.ssidList = String(raw).split(/\\s*,\\s*/).filter(Boolean); } },
   copyText: function(text, msg){ window.__calls.push(['copyText', msg, text.length]); },
   wizardCopyParams: function(){ window.__calls.push(['wizardCopyParams']); },
@@ -338,6 +340,23 @@ try {
   await ev(`document.querySelector('#btnRepair').click()`); await sleep(1500);
   s = await ev(`(() => { const b = document.querySelector('#repairWrap [data-repair-act="addSsid"]'); if (b) b.click(); return { hadBtn: !!b, saved: window.__calls.filter(c => c[0]==='saveSsids').map(c => JSON.parse(c[1])), listText: document.querySelector('#mSsid').textContent, ox: document.documentElement.scrollWidth - window.innerWidth }; })()`);
   assert('25f.nonListSsidAddFromRepairCard', s.hadBtn === true && s.saved.length === 1 && s.saved[0].includes('CAUC-WIFI') && s.ox === 0, s);
+
+  // 12) 防踢保活：开关切换、立即保活、非名单 SSID 休眠文案、360/412 宽度无横向溢出
+  await ev(`window.__stub.ssid='CAUC-DORM'; window.__stub.ssidList=['CAUC-DORM']; window.__stub.kaOn=true; window.__stub.kaActive=true; window.__stub.kaLastTs=0; window.__calls = window.__calls.filter(c => c[0]!=='toggleKeepalive' && c[0]!=='keepaliveNow');`);
+  await sleep(1200);
+  s = await ev(`(() => { const q = s => document.querySelector(s); return { on: q('#swKeepalive').classList.contains('on'), aria: q('#swKeepalive').getAttribute('aria-checked'), sub: q('#kaSub').textContent, subAuto: q('#autoSub').textContent, ox: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+  assert('25g.keepaliveInitialOn', s.on === true && s.aria === 'true' && s.sub.includes('首次保活') && s.subAuto === '已开启 · 自动连接服务运行中' && s.ox === 0, s);
+  await ev(`document.querySelector('#swKeepalive').click()`); await sleep(200);
+  s = await ev(`({ on: document.querySelector('#swKeepalive').classList.contains('on'), sub: document.querySelector('#kaSub').textContent, disabled: document.querySelector('#btnKaNow').disabled, calls: window.__calls.filter(c => c[0]==='toggleKeepalive').map(c => c[1]) })`);
+  assert('25h.keepaliveToggleOff', s.on === false && s.sub.includes('已关闭') && s.disabled === true && s.calls.join(',') === 'false', s);
+  await ev(`document.querySelector('#swKeepalive').click()`); await sleep(650);
+  await ev(`document.querySelector('#btnKaNow').click()`); await sleep(1500);
+  s = await ev(`({ nowCalls: window.__calls.filter(c => c[0]==='keepaliveNow').length, sub: document.querySelector('#kaSub').textContent, ox: document.documentElement.scrollWidth - window.innerWidth })`);
+  assert('25i.keepaliveRunNow', s.nowCalls === 1 && s.sub.includes('门户在线') && s.sub.includes('再保活') && s.ox === 0, s);
+  await ev(`window.__stub.kaActive=false; window.__stub.ssid='PhoneHotspot';`);
+  await sleep(1200);
+  s = await ev(`({ sub: document.querySelector('#kaSub').textContent, ox: document.documentElement.scrollWidth - window.innerWidth })`);
+  assert('25j.keepaliveSleepOffCampus', s.sub.includes('休眠中') && s.ox === 0, s);
 
   results.errors = errors;
   assert('26.noRuntimeErrors', errors.length === 0, errors);

@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         enableWebDebugIfRequested(getIntent());
         buildWeb();
         readTabExtra(getIntent());
-        if (Prefs.auto(this)) startWatcher();
+        if (Prefs.auto(this) || Prefs.keepalive(this)) startWatcher();
         ensurePermissions();
     }
 
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (Prefs.auto(this) && !WatchService.running) startWatcher();
+        if ((Prefs.auto(this) || Prefs.keepalive(this)) && !WatchService.running) startWatcher();
         registerA11yListener();
         syncUi();
     }
@@ -961,6 +961,14 @@ public class MainActivity extends Activity {
                 o.put("a11yBound", AutoClickService.connected);
                 o.put("overlay", overlayAllowed());
                 o.put("setupDone", Prefs.setupDone(MainActivity.this));
+                o.put("kaOn", Prefs.keepalive(MainActivity.this));
+                o.put("kaRunning", KeepAlive.running && Prefs.keepalive(MainActivity.this));
+                o.put("kaActive", KeepAlive.activeNow);
+                o.put("kaLastTs", KeepAlive.lastBeatTs);
+                o.put("kaLastOk", KeepAlive.lastOk);
+                o.put("kaMsg", KeepAlive.lastMsg == null ? "" : KeepAlive.lastMsg);
+                o.put("kaPortal", KeepAlive.portalOnline);
+                o.put("kaNextInSec", KeepAlive.nextBeatInSec());
                 return o.toString();
             } catch (Throwable t) {
                 return "{}";
@@ -1000,7 +1008,25 @@ public class MainActivity extends Activity {
             Prefs.setAuto(MainActivity.this, on);
             LogBuf.add("自动模式: " + (on ? "开" : "关"));
             ui.post(() -> {
-                if (on) startWatcher(); else stopWatcher();
+                if (on || Prefs.keepalive(MainActivity.this)) startWatcher(); else stopWatcher();
+            });
+        }
+
+        @JavascriptInterface
+        public void toggleKeepalive(final boolean on) {
+            Prefs.setKeepalive(MainActivity.this, on);
+            LogBuf.add("防踢保活: " + (on ? "开" : "关"));
+            ui.post(() -> {
+                if (on || Prefs.auto(MainActivity.this)) startWatcher(); else stopWatcher();
+                if (on) KeepAlive.triggerNow(MainActivity.this); else KeepAlive.stop();
+            });
+        }
+
+        @JavascriptInterface
+        public void keepaliveNow() {
+            ui.post(() -> {
+                if (!WatchService.running) startWatcher();
+                KeepAlive.triggerNow(MainActivity.this);
             });
         }
 

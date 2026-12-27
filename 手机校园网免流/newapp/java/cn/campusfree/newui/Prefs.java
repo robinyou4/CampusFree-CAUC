@@ -27,6 +27,24 @@ public final class Prefs {
         sp(c).edit().putBoolean("auto", v).apply();
     }
 
+    /** 防踢保活开关：默认开启（对齐电脑端装好保活默认自启）。 */
+    public static boolean keepalive(Context c) {
+        return sp(c).getBoolean("keepalive", true);
+    }
+
+    public static void setKeepalive(Context c, boolean v) {
+        sp(c).edit().putBoolean("keepalive", v).apply();
+    }
+
+    /** 上次因门户掉线发出提醒的时间戳（ms），用于跨进程重启仍保持冷却。 */
+    public static long kaLastAlertTs(Context c) {
+        return sp(c).getLong("ka_last_alert_ts", 0L);
+    }
+
+    public static void setKaLastAlertTs(Context c, long ts) {
+        sp(c).edit().putLong("ka_last_alert_ts", ts).apply();
+    }
+
     /** 首次使用设置向导（usque 端点自定义 + 仅 IPv6）是否已确认完成。 */
     public static boolean setupDone(Context c) {
         return sp(c).getBoolean("setup_done", false);

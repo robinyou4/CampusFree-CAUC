@@ -131,5 +131,17 @@ check('repair pauses WatchService auto-launch to avoid tunnel race',
       'WatchService.pausedForRepairUntil' in repair_block and 'pausedForRepairUntil' in watch and 'pausedForRepairUntil = 0' in repair_block)
 check('a11y disconnect window never clicks connect', '本次不点连接' in a11y_java)
 
+# 11) 防踢保活（对齐电脑端 campus_keepalive.py）
+keepalive = (ROOT / 'java/cn/campusfree/newui/KeepAlive.java').read_text(encoding='utf-8')
+boot = (ROOT / 'java/cn/campusfree/newui/BootReceiver.java').read_text(encoding='utf-8')
+check('keepalive default on in Prefs', '"keepalive", true' in prefs and 'setKeepalive' in prefs)
+check('keepalive campus-only free targets + 10min interval', '202.113.32.6' in keepalive and '202.113.32.50' in keepalive and '600_000L' in keepalive and 'INTERVAL_MS' in keepalive)
+check('keepalive binds physical Wi-Fi sockets first', 'wifi.bindSocket(' in keepalive and 'sendDnsOnce' in keepalive and 'httpPort80Once' in keepalive)
+check('keepalive sleeps outside listed SSID', 'Prefs.matches(Prefs.ssids(c), ssid)' in keepalive and 'activeNow = false' in keepalive)
+check('keepalive checks Dr.COM chkstatus + double-check offline + 240s cooldown alert', '/drcom/chkstatus' in keepalive and '240_000L' in keepalive and 'notifyOffline' in keepalive)
+check('keepalive independent from auto switch (service kept alive)', 'on || Prefs.keepalive(MainActivity.this)' in java and 'on || Prefs.auto(MainActivity.this)' in java and 'Prefs.keepalive(context)' in boot)
+check('keepalive bridge methods exist and state keys emitted', 'public void toggleKeepalive(final boolean on)' in java and 'public void keepaliveNow()' in java and 'o.put("kaOn"' in state_block and 'o.put("kaActive"' in state_block and 'o.put("kaNextInSec"' in state_block)
+check('keepalive UI card, switch and run-now button wired', all(x in html for x in ['id="swKeepalive"', 'id="kaSub"', 'id="btnKaNow"']) and all(x in js for x in ['function toggleKeepalive', 'function kaNow', 'function renderKeepalive', 'CF.toggleKeepalive(next)', 'CF.keepaliveNow()']) and 'renderKeepalive()' in js)
+
 print('\n' + ('ALL CONTRACT CHECKS PASS' if ok else 'CONTRACT CHECKS FAILED'))
 sys.exit(0 if ok else 1)

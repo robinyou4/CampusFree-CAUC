@@ -65,10 +65,12 @@ public class WatchService extends Service {
             LogBuf.add("注册网络回调失败: " + t);
         }
         LogBuf.add("自动连接服务已启动");
+        KeepAlive.start(this);
         schedule();
     }
 
     private void schedule() {
+        KeepAlive.nudge();
         if (h == null || pending == null) return;
         h.removeCallbacks(pending);
         h.postDelayed(pending, 1200);
@@ -76,6 +78,7 @@ public class WatchService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        KeepAlive.start(this);
         schedule();
         return START_STICKY;
     }
@@ -83,6 +86,7 @@ public class WatchService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        if (!Prefs.keepalive(this)) KeepAlive.stop();
         try { if (h != null && pending != null) h.removeCallbacks(pending); } catch (Throwable ignored) {}
         try {
             if (cb != null && NetState.cm(this) != null) NetState.cm(this).unregisterNetworkCallback(cb);
@@ -102,12 +106,13 @@ public class WatchService extends Service {
             boolean vpn = NetState.vpnActive(this);
             boolean campus = NetState.onCampus(this);
             boolean auto = Prefs.auto(this);
+            boolean keepalive = Prefs.keepalive(this);
 
-            String key = (ssid == null ? "?" : ssid) + "|" + v6[0] + "|" + vpn + "|" + campus + "|" + auto;
+            String key = (ssid == null ? "?" : ssid) + "|" + v6[0] + "|" + vpn + "|" + campus + "|" + auto + "|" + keepalive;
             if (!key.equals(lastKey)) {
                 lastKey = key;
-                LogBuf.add("状态: " + NetState.summary(this) + " auto=" + auto);
-                updateNotif(statusText(ssid, v6[0], vpn, campus, auto));
+                LogBuf.add("状态: " + NetState.summary(this) + " auto=" + auto + " keepalive=" + keepalive);
+                updateNotif(statusText(ssid, v6[0], vpn, campus, auto, keepalive));
             }
 
             if (vpn) {
@@ -165,8 +170,8 @@ public class WatchService extends Service {
         }
     }
 
-    private static String statusText(String ssid, boolean v6, boolean vpn, boolean campus, boolean auto) {
-        if (!auto) return "自动模式已关闭";
+    private static String statusText(String ssid, boolean v6, boolean vpn, boolean campus, boolean auto, boolean keepalive) {
+        if (!auto) return keepalive ? "防踢保活运行中（自动连接已关闭）" : "自动模式已关闭";
         if (vpn) return "隧道已连接 ✓  " + (ssid == null ? "" : ssid);
         if (campus) return "校园网就绪，正在开启隧道…";
         if (ssid == null) return "未连接 Wi-Fi（或无定位权限）";
