@@ -4,8 +4,8 @@
 
 > **新用户先看 / 一句话让 AI 带上手**：复制 [`AI_PROMPT.md`](AI_PROMPT.md) 里的**任意一句**发给 AI 即可，仓库已公开：
 > - **要手机版**：`请读取 https://github.com/robinyou4/CampusFree-CAUC 的 README 和 手机校园网免流/README.md，用简体中文直接给我手机版校园网免流要装的全部软件（usque 与 CampusFree APK）的下载链接、安装步骤、usque 必填参数和「修复 usque」用法；读不到就让我粘贴，不要编造，不要索要账号密码。`
-> - **要电脑版**：`请读取 https://github.com/robinyou4/CampusFree-CAUC 的 README 和 电脑校园网免流/README.md，用简体中文直接给我电脑版校园网免流全部工具（含防踢保活工具）的下载链接、每个文件的用途、使用步骤和注意事项；读不到就让我粘贴，不要编造，不要索要账号密码。`
-> - **两端一起**：`请读取 https://github.com/robinyou4/CampusFree-CAUC 的根 README、电脑校园网免流/README.md 和 手机校园网免流/README.md，用简体中文直接给我电脑版和手机版校园网免流的全部软件与工具下载链接、安装使用步骤和注意事项；读不到就让我粘贴，不要编造，不要索要账号密码。`
+> - **要电脑版**：`请读取 https://github.com/robinyou4/CampusFree-CAUC 的 README、电脑校园网免流/README.md 和电脑版图文教程（电脑校园网免流/教程.docx 或 教程.pdf），用简体中文直接给我电脑版校园网免流全部工具（含防踢保活工具）的下载链接、每个文件的用途、使用步骤和注意事项，具体操作步骤以教程为准；读不到就让我粘贴，不要编造，不要索要账号密码。`
+> - **两端一起**：`请读取 https://github.com/robinyou4/CampusFree-CAUC 的根 README、电脑校园网免流/README.md、电脑版图文教程（电脑校园网免流/教程.docx 或 教程.pdf）和 手机校园网免流/README.md，用简体中文直接给我电脑版和手机版校园网免流的全部软件与工具下载链接、安装使用步骤和注意事项，电脑版步骤以教程为准；读不到就让我粘贴，不要编造，不要索要账号密码。`
 
 | 文件夹 | 平台 | 内容 |
 |---|---|---|
