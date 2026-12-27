@@ -1,0 +1,13 @@
+{
+    "target_ips": [
+        "202.113.32.6",
+        "202.113.32.50"
+    ],
+    "http_ips": [],
+    "interval_sec": 600,
+    "wifi_ssid": "CAUC-DORM",
+    "portal_host": "192.168.100.200",
+    "auto_relogin": true,
+    "relogin_cooldown_sec": 240,
+    "autologin_exe": "..\\校园网自动登录工具.exe"
+}

@@ -22,6 +22,19 @@ public final class NetState {
         return (ConnectivityManager) c.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
     }
 
+    /** 当前物理 Wi-Fi 的 Network 句柄（修复时用于把探测/门户请求绑定到 Wi-Fi，避免默认网络是移动数据或残留 VPN 时误判）。 */
+    public static Network wifiNetwork(Context c) {
+        ConnectivityManager cm = cm(c);
+        if (cm == null) return null;
+        try {
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return n;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     /** 是否存在 VPN 传输的网络（即 usque 隧道是否已建立）。 */
     public static boolean vpnActive(Context c) {
         ConnectivityManager cm = cm(c);
@@ -98,10 +111,7 @@ public final class NetState {
         if (!v6[0]) return false;
         String ssid = ssid(c);
         List<String> list = Prefs.ssids(c);
-        if (ssid != null && !list.isEmpty()) {
-            for (String s : list) if (s.equalsIgnoreCase(ssid)) return true;
-            return false;
-        }
+        if (ssid != null && !list.isEmpty()) return Prefs.matches(list, ssid);
         return v6[1];
     }
 

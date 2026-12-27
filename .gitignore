@@ -35,3 +35,15 @@ Thumbs.db
 
 # 手机版 newapp 内 APK 仅保留 dist/ 副本
 手机校园网免流/newapp/*.apk
+
+# 防踢保活工具：运行时日志 / 状态 / 本机快照
+电脑校园网免流/防踢保活工具/*.log
+电脑校园网免流/防踢保活工具/*.old
+电脑校园网免流/防踢保活工具/*.fallback
+电脑校园网免流/防踢保活工具/keepalive.pid
+电脑校园网免流/防踢保活工具/keepalive.heartbeat
+电脑校园网免流/防踢保活工具/keepalive.launch.sig
+电脑校园网免流/防踢保活工具/keepalive.paused
+电脑校园网免流/防踢保活工具/keepalive_state.json
+电脑校园网免流/防踢保活工具/firewall_backup.json
+电脑校园网免流/防踢保活工具/__pycache__/

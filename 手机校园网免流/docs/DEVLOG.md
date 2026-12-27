@@ -169,3 +169,67 @@ CampusFree/
 - 构建与校验：两包 `build.ps1` 均通过；`CampusFree-v1.0.apk` 125,687 B（SHA256 `eb3bd096ff1c5659bfc1943d478f972a2c0e14c893e4de51…`）、`newapp/CampusFree-newui-v2.0.apk` 87,250 B（SHA256 `b05d64029c8ea03b797d3ce65dec7c5872670859e21a7d3e…`），已同步 `dist/`。`aapt2 dump badging` 两包均 `application-icon-160: res/mipmap-anydpi-v26/ic_launcher.xml`；`dump xmltree` 确认 `<adaptive-icon>` 三层与渐变子资源（`$ic_launcher_bg__0/1`）、前景弧与闪电 path 已编译入包。
 - 装机：16:21 两台包 `adb install -r` 成功（保留数据/无障碍）。装机后首张桌面截图（`../_shot_icon_home.png`）仍显示旧缓存图标（MIUI 桌面缓存未即时刷新）；`am force-stop com.miui.home` 重启桌面后前台被系统切回 bilibili，未再截到桌面，新图标真机外观待用户回桌面确认。
 - 未做：真机新图标截图核对；若用户改选「自由之环」或「双面电光」，按同一 `ic_launcher_bg/fg` 结构替换即可。
+
+### 2026-12-23 校园网 Wi-Fi 名单支持多条目管理
+
+- 需求：名单支持新增 / 删除 / 保存多个校园网 Wi-Fi 名称，避免重复或空名称，连接任一已添加 WiFi 时正确应用免流判断，界面与交互尽量保持原样。
+- 新版 v2.0（`newapp/`）：`Prefs` 新增 `normalizeSsids`（trim、去空、忽略大小写去重）与 `parseSsidsText`（JSON 数组优先，兼容旧逗号分隔文本），`saveSsids` 写 JSON 数组到原 `ssids` 键；新增 `matches(list, ssid)`，`NetState.onCampus` 统一调用；`Bridge.saveSsids` 接收 JSON、拒绝空名单、立即触发 `WatchService` 重评估。前端 `index.html` 名单编辑区改为「条目列表（每条带删除）+ 输入框与添加 + 保存」，`app.js` 新增 `addSsid/removeSsid/renderEditList` 与 `sameSsid/inList/dedupeList`，`judge()`、`isDone`、chips、引导步状态均改为忽略大小写匹配任一已添加 SSID；`style.css` 补充编辑区样式。
+- 旧版 v1.0（`app/`）：`Prefs/NetState` 同步规范化与匹配口径；`MainActivity` 编辑态改为逐条列表（删除）+ 输入框与「添加」+ 保存/取消，保存逻辑同新版。
+- 验证：`verify-ui.mjs` 36 项 PASS、0 运行时异常（新增 7 项覆盖编辑态/空名/添加删除/重复/JSON 保存/多 SSID 命中/大小写/全删拦截；截图 `newapp/tools/shots/01b_home_editlist.png`）；`verify-contract.py` ALL PASS（新增 7 项多名单契约）；`newapp/build.ps1` 与 `build.ps1` 构建通过。产物：`dist/CampusFree-newui-v2.0.apk` 87,250 B（SHA256 `77755378202bab236050b44c5e2c743acea5a2030a60f4765a9944662c763b7b`）、`dist/CampusFree-v1.0.apk` 129,783 B（SHA256 `102c0c461b06668fa1ea1d6a5fa53d29d281bc00d702eaaa41f188690b84cb87`）。
+
+### 2026-12-23 旧版 v1.0 移除与真机更新
+
+- 按用户要求删除旧版：`app/` 源码、旧构建脚本 `build.ps1`、旧构建目录 `build/`、`dist/CampusFree-v1.0.apk(.idsig)`，以及根目录旧构建残留 `build/`、`CampusFree-v1.0.apk(.idsig)`；根 README、手机端 README、`AI_PROMPT.md`、`newapp/README.md` 同步去掉旧版条目，仅保留 v2.0（`cn.campusfree.newui`）。
+- 手机端：卸载旧包 `cn.campusfree.app`，`adb install -r` 覆盖更新 `dist/CampusFree-newui-v2.0.apk`（保留应用数据）。
+- 装机后实测发现用户名单存的是输入法长横线（`CAUC–DORM` / `CAUC–WIFI`，U+2013），与实际 SSID `CAUC-DORM`（ASCII `-`）不匹配导致判「不构成免流」→ 前后端新增 `foldSsid` 连字符变体折叠，重新构建（SHA256 `77755378…`）并再次 `adb install -r`；真机日志 `campus=true`，名单 chips 命中。注意：MIUI 上覆盖安装后无障碍服务被系统清空（`accessibility_enabled=0`），需用户到 系统设置 → 无障碍 重新开启。
+
+### 2026-12-23 15:30 usque 故障修复 + 「修复 usque」按钮（v2.0 重装）
+
+- 故障定位：小米 23116PN5BC / Android 17 连 CAUC-DORM 后被系统判为 captive portal（`currentCaptivePortalDetected`），默认网络落到移动数据；门户 `chkstatus` 显示账号在线但 `v6ip="::"`（只授权 IPv4），而 usque 端点为仅 IPv6 `2606:4700:104::2` → 报「HTTP/3 与 HTTP/2 均连接失败」；此前 ping6 通是走了移动数据 IPv6 的假阳性。
+- 修复操作（手机 shell）：`curl --interface wlan0` 访问门户（默认路由在移动数据时普通 curl 超时）；`svc wifi disable/enable` 重连后 Wi-Fi 变 IS_VALIDATED 成为默认网络；门户 `GET http://192.168.100.142/drcom/login?...DDDDD/upass...&v6ip=<本机 IPv6>&wlan_user_ipv6=<本机 IPv6>`（IPv6 由 `http://[2001:da8:a012:ff10::e]/drcom/getipv6` 取得；注销 `GET /drcom/logout`），重新登录后门户 `v6ip` 绑定手机 IPv6，ping6 端点恢复。
+- 新功能：总览页新增「修复 usque」按钮（`#btnRepair`）；原生 `doRepair` 诊断链路（安装 → 已连 → 无障碍 → 校园网环境 → 绑定 Wi-Fi 探测 IPv6 端点 → 自动开自动模式 → 重启拉起 usque → 等隧道 ≤12s → 回调解锁），不通时自动打开门户 `http://192.168.100.200/` 引导重新认证；`judge()` 的无法判定建议按钮改为「修复 usque」；新增 `openPortal` action、`KILL_BACKGROUND_PROCESSES` 权限、`CF.repairUsque` 桥方法、`window.__cfRepair` 回调。
+- 验证：`verify-contract.py` ALL PASS（新增 8 项）；`verify-ui.mjs` 全 PASS（新增 25b/25c/25c2/25d/25e，更新 19.unknown）；真机截图确认按钮显示正常。
+- 产物：`dist/CampusFree-newui-v2.0.apk` 95,442 B（SHA256 `1f4d778d92e5c3ae1ae929e9f78f52ea9081ff7837dcb5342cbd1ed5c9238115`），已 `adb install -r` 装机（数据保留）。
+- 待办：覆盖安装后 MIUI 清空无障碍服务，需用户在 系统设置 → 无障碍 重新开启「校园网免流新版 · 自动连接」，再点「修复 usque」验证一键连接；或打开 usque 手动点「连接」。
+
+### 2026-12-24 CAUC-WIFI usque「HTTP/3 与 HTTP/2 均连接失败」诊断与修复重构
+
+- **诊断包取证**（手机 `/sdcard/Download/usque-diagnostics*.zip` 拉到 PC `D:/CampusFreeDiag_20261224`）：`connection-timeline.json` 显示 H3 与 H2 均只尝试 `address_family: ipv6`（`ip_policy=ipv6Only`），H3 `socket_connected` 4ms（UDP connect 仅本地建链不代表可达）后 8s `H3_HANDSHAKE_TIMEOUT`，H2 在 8s 时 `H2_TCP_CONNECT_FAILED`（TCP 443 连接超时）→ `ALL_TRANSPORTS_FAILED`。`platform-health.json` 中 `vpn_service_state="running"` 与 `native_runtime_state="stopped"`、`tun_fd_valid=false` 并存，证明 usque 前台 VPN 服务存活 ≠ 隧道工作正常。
+- **真机根因复测**：当时门户根页 `http://192.168.100.200/` 显示 `<title>注销页</title>`（IPv4 已登录 `uid='240340038'`），但 `v46m=0; v4ip='10.11.135.70'; v6ip='::'` —— IPv6 未绑定进会话；绑定 `wlan0` 对 `[2606:4700:104::2]:443` TCP connect 5s 超时、直连 `https://www.cloudflare.com/cdn-cgi/trace` 失败。注意 IPv6 隐私临时地址会随 Wi-Fi 漫游/RA 轮换（实测十余分钟内从 `…:88f:…` 变为 `…:455:2f89:290a:5`），绑定一次后地址变了就会失效。
+- **免密联动认证验证**：对 `http://192.168.100.200/1.htm?mv6=2001:da8:a012:389:455:2f89:290a:5&url=` 发起绑定（curl `--interface wlan0`），门户 `.200` 立即变为 `v46m=4; v6ip='2001:da8:a012:389:455:2f89:290a:5'`，TCP 443 在 **0.096s** 连通（curl 裸 IP TLS 返回码 60 为证书域名校验问题，TCP/TLS 握手均已通）。注意门户状态以 `.200` 为准，`192.168.100.142` 根页会返回旧视图 `v6ip='::'`。另 `http://[2001:da8:a012:ff10::e]/drcom/getipv6` 实测返回 400 URL not found，故改用 `LinkProperties` 枚举本机全局 IPv6 并逐一绑定+443 复测。
+- **原「修复 usque」四个缺陷与修复**：
+  1) `vpnActive` 为真直接报「无需修复」且重连等待只看 `vpnActive`（实测手机曾 `tun0` 存在、`VPN CONNECTED` 但 trace `warp=off` / `ip=221.238.4.143`）→ 改为必须用 `fetchTraceJson` 验证 `warp=on`；假隧道通过 `AutoClickService` 受控窗口点「断开」后再点「连接/重试」。
+  2) SSID 不在名单硬中止修复 → 改为标 `warn` 照常修复；报告卡提供一键「把当前 SSID 加入名单」（`CF.saveSsids`）。
+  3) `AutoClickService` 被 `vpnActive` 与 `onCampus` 拦截，不点 usque 报错页的「重试」（词表本就有 `重试/Retry`）→ 新增 `repairUntil`（限时修复窗口）与 `disconnectRequestUntil`（受控断开窗口），窗口内忽略名单/vpnActive 拦截且仍只点精确白名单按钮，收尾恢复严格规则。
+  4) IPv6 不通只打开 `192.168.100.200/`（已登录时显示注销页让用户无所适从）+ `killBackgroundProcesses` 杀不掉前台 `:vpn` 服务 → 改为 `wifi Network.openConnection` 发请求自动做免密 `1.htm?mv6=` 联动绑定（账号未登录才回退打开登录页），无障碍不开启也不阻断纯 IPv6 修复。
+- **前端与测试**：新增 `#repairWrap` 常驻修复报告卡（逐步骤 `ok/warn/fail` 明细）；`judge()` 对「无法判定（有 IPv6）」及「VPN 在但 `warp=off`」建议统一指向 `repair`；前端修复超时调至 75s。`verify-contract.py` 新增/更新契约 ALL PASS；`verify-ui.mjs` 全 PASS（更新 19/25c/25d/25e，新增 25f 非名单 SSID 加入名单用例）。
+- **真机测试反馈后的二次补丁**（均已编入最终包）：
+  - 修复在最开头增加**健康隧道优先确认**：`NetState.vpnActive(this)` 且 `fetchTraceJson(2500, 3000)` 返回 `warp=on` 时直接报「WARP 隧道 ok · 当前免流正常，无需重启」并返回，不再继续做底层 Wi-Fi socket 绑定探测。
+  - 原因：实测 usque VPN 运行期间，本应用（非 VPN 自身 UID）调用 `wifi.bindSocket(s)` 与 `wifi Network.openConnection` 会被 VPN 路由策略瞬间拒绝（抛异常），首版曾因此在隧道健康时误报「IPv6 探测失败」并把请求失败（`html == null`）当成「门户未登录」去打开登录页。现已区分 `html == null`（网络请求失败，报 `lastHttpErr`）与 HTML 非登录状态（未登录）。
+  - `probeUsqueV6` 在 Wi-Fi 绑定失败时回退普通 `Socket` 直连重试；`httpGetOnNetwork` 经 `openConnSafe` 回退默认 `URL.openConnection()`（usque tun 路由对 `192.168.0.0/16` 为直连）；`lastProbeErr`/`lastHttpErr` 记录真实异常并写入步骤文本与 `LogBuf`。
+- 最终产物：`dist/CampusFree-newui-v2.0.apk` 与 `newapp/CampusFree-newui-v2.0.apk`（107,730 B，SHA256 `52ad97f494795d243363ebd8e50dcae1a6bcf702af2b3ba5de9037f3b723d7c3`）。构建注意：需复制到纯英文临时目录（`D:\cf_build_tmp`）构建后拷回，避免 PowerShell 中文脚本路径 GBK 错码与 aapt2 非 ASCII 路径失败。
+- **装机脚本与 HyperOS 限制**（`D:\Install-CampusFree-Fix.cmd` / `.ps1`）：
+  - 初版脚本执行 `settings put secure accessibility_enabled 1` 抛 `SecurityException: WRITE_SECURE_SETTINGS`，且仅凭服务在列表里就打印绿色「无障碍已恢复」。实测 `pm grant ... WRITE_SECURE_SETTINGS` 同样报 `GRANT_RUNTIME_PERMISSIONS` 拒绝（需用户在开发者选项开启「USB 调试（安全设置）」），ADB shell 无法写 `secure` 表，也无法 `input tap`（无 `INJECT_EVENTS`）。
+  - HyperOS 对覆盖安装或 `am force-stop cn.campusfree.newui` 可能清空本应用无障碍授权（`accessibility_enabled=0`、`enabled_accessibility_services` 不含本服务），只能由用户在「设置 → 无障碍」手动开启（含 5 秒风险确认倒计时）。**切勿为调试对本应用执行 `am force-stop`**（force-stop usque 不影响本应用无障碍）。
+  - 脚本已移除全部 `settings put secure` 命令，改为同时校验 `accessibility_enabled=1` 且 `enabled_accessibility_services` 包含本服务：满足才打印绿色成功；否则打印黄色提示并自动打开无障碍设置页引导手动开启。
+- **真机验证结论**：
+  - 测试 A（健康隧道点击修复）：报告卡绿色「已修复 · 当前隧道已正常工作（warp=on）」，输出 `隧道出口已实测 warp=on（出口 104.28.240.136），当前免流正常，无需重启`，结果卡「免流已生效」，截图 `D:\CampusFreeDiag_20261224\phone_repair_testA.png`。
+  - 最终版安装后实测 `adb install -r` 返回 `Success` 且**未清空无障碍**（`accessibility_enabled=1`、`dumpsys accessibility` 显示 `Bound services` 含本服务）。
+  - 最终版修复按钮实测：杀掉 usque 后系统很快以 `io.github.georgexie2333.usque.CONTROL` 自动重拉 `:vpn` 并自恢复 `warp=on`（未靠 CampusFree 介入即自愈），此时点「修复 usque」走健康隧道确认分支，报告卡「已修复」、结果卡「免流已生效」（`warp=on · 出口 104.28.240.135`）。
+
+### 2026-12-24 18:42–18:54 第三次修复失败根因与「先断假 VPN 再修 IPv6」定案
+
+- **现场取证**（用户反馈「手机修复又失败了」）：18:37–18:39 Wi-Fi 在 `CAUC-DORM` ↔ `CAUC-WIFI` 间切换，IPv4 由 `10.11.135.70` 变为 `10.11.22.148`、IPv6 临时地址轮换。残留 `tun0` 接口存在但出口 `warp=不可达`。连续三次点修复均在「门户 IPv6 绑定」步骤报 fail。
+- **真正根因（日志铁证）**：旧流程顺序错误——在**死隧道 `tun0` 还没断开**时就去测 IPv6 443 和做门户 `mv6=` 绑定：
+  - Android 路由表 `table 1055` 中 IPv6 `default dev tun0`。App 探测 socket 的本地源地址被内核选成了 `tun0` 的地址 `2606:4700:110:8677:...`（报错原文 `failed to connect to /2606:4700:104::2 ... from /2606:4700:110:8677:...`），包被送进死隧道内部，永远超时。
+  - 直连回退 socket 与 HTTP 默认连接回退在 VPN 仍在时同样走 `tun0`；候选 IPv6 列表也拿到了 `2606:4700:110:...`（WARP 隧道内部地址），把它通过 `1.htm?mv6=` 写进了门户会话的 `v6ip`（portal 里被写成 `v6ip='2606:4700:110:...'`），物理 Wi-Fi 的真实地址 `2001:da8:a012:389:4c85:...` 根本没被有效利用。
+  - 与此同时 shell 执行 `curl -6 --interface wlan0 https://[2606:4700:104::2]/` **0.11s 即连通（exit=60 仅裸 IP TLS 域名校验问题）**，证明物理 Wi-Fi 的 IPv6 出口本身一直是通的，唯一障碍是残留死 `tun0`！
+  - 另有两个并发干扰：`Prefs.auto=true` 时 `WatchService` 在 12s 轮询里会自动拉起 usque 抢跑；`AutoClickService` 在受控断开窗口内找不到「断开」按钮时会落入 `CONNECT_WORDS` 分支误点「连接」把隧道又拉起来。
+- **修复内容**：
+  1) `doRepair` 把「断开非健康 VPN（tun0 在但 warp!=on）」**前置到第一次 `probeUsqueV6` 之前**：设 `disconnectRequestUntil` 由无障碍只点「断开」，最多等约 14s 确认 `vpnActive=false`（tun0 消失）后再测 IPv6 与绑门户；14s 仍未断开则切回本应用显示报告卡，明确指引用户去 usque 手动点一次「断开」，不再带着坏隧道硬修。
+  2) `probeUsqueV6` 直连回退与 `openConnSafe` 默认连接回退均改为**仅在 `!vpnActive` 时执行**（VPN 存在时不回退到默认路由）。
+  3) `wifiGlobalIpv6Candidates` 双重来源（`LinkProperties` 接口名须为 `wlan*` 或 null，另加 `NetworkInterface` 遍历 `wlan*` 网卡地址），明确排除 `fe80:` 与 Cloudflare/WARP `2606:4700:` 前缀；门户返回 `nowV6` 若仍以 `2606:4700:` 开头也判无效。
+  4) `WatchService` 新增 `pausedForRepairUntil`，`doRepair` 开始与 `finally` 设置/清零，修复期间后台服务不抢跑拉起 usque（结束后自动恢复）。
+  5) `AutoClickService` 在 `disconnectRequestUntil` 有效窗口内**只匹配 `DISCONNECT_WORDS`**，找不到「断开」按钮时只记诊断日志并 return，绝不点「连接/重试」。
+  6) `verify-contract.py` 新增 5 项针对上述顺序/过滤/防抢跑的契约断言（全 PASS），`verify-ui.mjs` 全 PASS。
+- **构建与真机验证**：新 APK 111,826 B，SHA256 `d74c48d7d8e34616b0baeb3d7d2db59a96f150cd9c36ae1f7cff54247fae33f2`，同步 `dist/` 与 `newapp/`。`adb install -r` 成功且**未清无障碍**。在真实「tun0 存在但 warp 不可达」故障状态下点击修复：12.5s 时 `tun0` 消失、纯 Wi-Fi 下 IPv6 443 探测立即变可达、22.5s 隧道重建、25.0s 报告卡全绿「已修复 · IPv6 出口与 WARP 隧道均已恢复（warp=on）」，结果卡「免流已生效（出口 104.28.240.135）」。截图 `D:\CampusFreeDiag_20261224\phone_repair_fixed.png`。测试后 `cf_debug=false` 复位、forward 已清理。

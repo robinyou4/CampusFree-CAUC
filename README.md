@@ -8,8 +8,8 @@
 
 | 文件夹 | 平台 | 内容 |
 |---|---|---|
-| [手机校园网免流/](手机校园网免流/) | Android | CampusFree 新版 v2.0（WebView 界面，`cn.campusfree.newui`）与旧版 v1.0（`cn.campusfree.app`）：源码、构建脚本、成品 APK、验证工具、开发日志 |
-| [电脑校园网免流/](电脑校园网免流/) | Windows 10/11 x64 | 校园网全局免流 V2.0 工具包：自动初始化工具、校园网自动登录工具、IPv6 锁定工具、图文教程、源码与原理讲解 |
+| [手机校园网免流/](手机校园网免流/) | Android | CampusFree v2.0（WebView 界面，`cn.campusfree.newui`）：源码、构建脚本、成品 APK、验证工具、开发日志 |
+| [电脑校园网免流/](电脑校园网免流/) | Windows 10/11 x64 | 校园网全局免流 V2.0 工具包：自动初始化工具、校园网自动登录工具、IPv6 锁定工具、防踢保活工具、图文教程、源码与原理讲解 |
 
 ## 快速下载
 
@@ -21,19 +21,18 @@
 
 ```
 CampusFree/
-├── 手机校园网免流/          # Android：CampusFree v2.0 / v1.0
-│   ├── README.md            #   新版说明、安装、构建
-│   ├── app/                 #   旧版 v1.0 源码（cn.campusfree.app）
-│   ├── newapp/              #   新版 v2.0 源码（cn.campusfree.newui）
-│   ├── dist/                #   成品 APK（v1.0 / v2.0）
+├── 手机校园网免流/          # Android：CampusFree v2.0
+│   ├── README.md            #   说明、安装、构建
+│   ├── newapp/              #   v2.0 源码（cn.campusfree.newui）
+│   ├── dist/                #   成品 APK
 │   ├── preview/             #   界面预览稿
-│   ├── docs/DEVLOG.md       #   完整开发 / 真机验证日志
-│   └── build.ps1            #   旧版构建脚本（新版在 newapp/build.ps1）
+│   └── docs/DEVLOG.md       #   完整开发 / 真机验证日志
 ├── 电脑校园网免流/          # Windows：工具包 + 教程 + 源码
 │   ├── README.md
 │   ├── 自动初始化工具_第一次使用时点开.cmd
 │   ├── 校园网自动登录工具.exe
 │   ├── ipv6锁定工具.exe
+│   ├── 防踢保活工具/        #   无窗口后台保活（SYSTEM 计划任务 + 防火墙同步 + 开关/卸载）
 │   ├── 教程.docx / 教程.pdf
 │   └── 各种源码、原理…/     #   两个工具的源码 zip + 原理讲解.pdf
 ├── LICENSE                  # MIT

@@ -2,14 +2,11 @@
 
 > 手机端校园网免流自动化助手：连上校园 Wi‑Fi 后自动建立只走校园 IPv6 的 WARP（MASQUE）隧道，把公网 IPv4 流量安全地放在隧道里走，不经过物理网卡的 IPv4 出口。
 
-Android 原生应用（无 Gradle，`aapt2 → javac → d8 → apksigner` 直构），包含两代界面：
+Android 原生应用（无 Gradle，`aapt2 → javac → d8 → apksigner` 直构）：
 
 | 版本 | 包名 | 界面 | 安装包 | 源码 |
 |---|---|---|---|---|
-| **新版 v2.0（推荐）** | `cn.campusfree.newui` | WebView 三 Tab（总览 / 引导 / 日志） | [`dist/CampusFree-newui-v2.0.apk`](dist/CampusFree-newui-v2.0.apk) | [`newapp/`](newapp/) |
-| 旧版 v1.0 | `cn.campusfree.app` | 原生 View 文本面板 | [`dist/CampusFree-v1.0.apk`](dist/CampusFree-v1.0.apk) | [`app/`](app/) |
-
-两代包名独立，可并存安装。
+| **v2.0** | `cn.campusfree.newui` | WebView 三 Tab（总览 / 引导 / 日志） | [`dist/CampusFree-newui-v2.0.apk`](dist/CampusFree-newui-v2.0.apk) | [`newapp/`](newapp/) |
 
 ## 功能
 
@@ -49,37 +46,34 @@ Android 原生应用（无 Gradle，`aapt2 → javac → d8 → apksigner` 直�
 3. 之后每次连上校园 Wi‑Fi（并完成校园网认证），自动模式会接管后续连接。
 4. 离开校园网时请在通知栏或 usque 内手动断开隧道，避免走移动数据流量。
 
-> **IPv6 门户认证注意**：部分校园网门户（如 Dr.COM）把 IPv6 权限绑定在认证时设备的 IPv6 地址上；账号在别处重登或 IPv6 临时地址轮换后，会出现「`ip -6 route` 正常、网关能通，但公网 IPv6 全超时」，表现为 usque 连上却没流量、应用判「无法判定」。此时先在浏览器打开校园网门户**注销并重新登录**（或重连 Wi‑Fi 后重新认证），确认 `trace` 直连能返回 `ip=2001:da8:...`，再连 usque 即可。详见 [`docs/DEVLOG.md`](docs/DEVLOG.md)。
+> **IPv6 门户认证与 usque 报「HTTP/3、HTTP/2 均连接失败」**：Dr.COM 门户把 IPv6 权限绑在认证会话记录的 `v6ip` 上；当会话只认证了 IPv4（门户页 `v6ip='::'`）或手机 IPv6 隐私临时地址轮换后（`ip -6 route` 看似正常），公网 IPv6 的 TCP 443 与 QUIC/UDP 会被直接丢弃，usque 报 `H3_HANDSHAKE_TIMEOUT` + `H2_TCP_CONNECT_FAILED` → 「HTTP/3 与 HTTP/2 均连接失败」。
+> 遇到此情况直接点主界面 **「修复 usque」**：应用会在 Wi-Fi 上探测 IPv6 端点 443，确认门户已登录后**自动免密执行 `1.htm?mv6=<本机IPv6>` 联动绑定**（不用输密码、不用跳浏览器），再自动重连 usque 并以 `trace` 返回 `warp=on` 验收。仅当门户账号本身未登录时才会打开登录页让你手动登录；当前 SSID 不在名单（如外部教学楼的 `CAUC-WIFI`）也不会阻断修复，修复报告卡可一键加入名单。详见 [`docs/DEVLOG.md`](docs/DEVLOG.md)。
 
 ## 构建
 
 依赖：Android SDK（`build-tools 35.0.0`、`platforms/android-35`）、JDK 17+、Python 3（新版打包用）。构建脚本默认 SDK 路径为 `D:\Android\Sdk`，按本机环境改脚本顶部 `$SDK` 即可。
 
 ```powershell
-# 新版 v2.0 → newapp/CampusFree-newui-v2.0.apk
+# v2.0 → newapp/CampusFree-newui-v2.0.apk
 powershell -File newapp\build.ps1
-
-# 旧版 v1.0 → CampusFree-v1.0.apk
-powershell -File build.ps1
 ```
 
-两个脚本都使用根目录的 `campusfree.keystore` 自签名（该文件不随仓库分发；缺失时脚本会尝试自动生成）。
+构建脚本使用 `手机校园网免流/campusfree.keystore` 自签名（该文件不随仓库分发，需自行放置同签名密钥）。
 
 ## 目录结构
 
 ```
 CampusFree/
-├── dist/                         # 成品安装包（v1.0 / v2.0）
-├── app/                          # 旧版 v1.0 源码（包名 cn.campusfree.app）
-├── newapp/                       # 新版 v2.0 源码（包名 cn.campusfree.newui）
+├── dist/                         # 成品安装包
+├── newapp/                       # v2.0 源码（包名 cn.campusfree.newui）
 │   ├── assets/www/               #   WebView 界面：index.html + style.css + app.js
 │   ├── java/cn/campusfree/newui/ #   MainActivity(Bridge) / WatchService / AutoClickService / NetState ...
 │   ├── res/                      #   字符串、无障碍配置、图标
 │   ├── tools/                    #   verify-contract.py / verify-ui.mjs / verify-device.mjs
-│   └── README.md                 #   新版详细设计与改动记录
+│   ├── build.ps1                 #   无 Gradle 构建脚本
+│   └── README.md                 #   详细设计与改动记录
 ├── preview/                      # 界面改版交互预览稿 + 图标方案
 ├── docs/DEVLOG.md                # 完整开发 / 真机验证日志
-├── build.ps1 / newapp/build.ps1  # 无 Gradle 构建脚本
 └── .gitignore
 ```
 

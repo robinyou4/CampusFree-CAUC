@@ -10,6 +10,26 @@ var esc = function(s){
   });
 };
 var icon = function(name, cls){ return '<svg class="' + (cls || 'ic') + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; };
+var normSsid = function(s){ return String(s == null ? '' : s).trim(); };
+// 连字符变体（‐ ‑ ‒ – — ― − －）折叠为 ASCII '-'，与原生 Prefs.foldSsid 一致
+var foldSsid = function(s){ return normSsid(s).replace(/[\u2010-\u2015\u2212\uff0d\u00ad]/g, '-'); };
+var sameSsid = function(a, b){ return foldSsid(a).toLowerCase() === foldSsid(b).toLowerCase(); };
+// 与原生 NetState.onCampus / Prefs.matches 保持一致：去空白、忽略大小写
+var inList = function(ssid, list){
+  var t = normSsid(ssid);
+  if (!t) return false;
+  return (list || []).some(function(x){ return sameSsid(x, t); });
+};
+var dedupeList = function(arr){
+  var out = [];
+  (arr || []).forEach(function(x){
+    var t = normSsid(x);
+    if (!t) return;
+    if (out.some(function(e){ return sameSsid(e, t); })) return;
+    out.push(t);
+  });
+  return out;
+};
 var pad2 = function(n){ return String(n).padStart(2, '0'); };
 function nowStamp(){
   var d = new Date();
@@ -79,9 +99,11 @@ var state = {
   env:{ ssid:'', ssidList:[], ipv6:false, vpn:false, usque:false, auto:false },
   flags:{ locPerm:false, locOn:false, a11y:false, a11yBound:false, overlay:false, setupDone:false, watching:false, usque:false },
   logs:[], result:null, detecting:false, detStage:0, connecting:false,
-  editingList:false, timers:[], toastTimer:null, raw:null
+  repairing:false, repairMsg:'', repairSummary:'', repairDone:false, repairOk:false, repairSteps:[],
+  editingList:false, editList:[], timers:[], toastTimer:null, raw:null
 };
 var pendingCheck = null, checkStart = 0, checkSeq = 0;
+var pendingRepair = null, repairSeq = 0;
 var lastSig = '';
 
 function clearTimers(){
@@ -104,7 +126,7 @@ function toast(msg){
 // ------------------------------------------------------------ 完成度（全部取自真实状态）
 function isDone(n){
   var f = state.flags, e = state.env;
-  if (n === 1) return !!(e.ssid && e.ssidList.indexOf(e.ssid) >= 0);
+  if (n === 1) return !!(e.ssid && inList(e.ssid, e.ssidList));
   if (n === 2) return !!(f.locPerm && f.locOn);
   if (n === 3) return !!f.a11y;
   if (n === 4) return !!f.overlay;
@@ -127,8 +149,8 @@ function lvOf(m){
 
   function judge(env){
     var t = env.trace;
-    var inList = env.ssidList.indexOf(env.ssid) >= 0;
-    var campus = inList && env.ipv6;
+    var inListNow = inList(env.ssid, env.ssidList);
+    var campus = inListNow && env.ipv6;
     var tunnel = !!env.vpn;
     var probed = !!(t.ok && t.warp === 'on');
 
@@ -138,7 +160,7 @@ function lvOf(m){
         state: campus ? 'ok' : 'fail',
         text: campus
           ? (env.ssid + ' 在名单内 · IPv6 默认路由可用')
-          : (!inList
+          : (!inListNow
               ? ('当前 SSID「' + env.ssid + '」不在校园网名单内')
               : (env.ssid + ' 有 IPv6 路由，但公网不可达'))
       },
@@ -162,9 +184,9 @@ function lvOf(m){
 
     // 1) trace 不可达 → 无法判定
     if (!t.ok) {
-      var aUnknown = (env.ipv6 && inList)
-        ? { text:'IPv6 默认路由存在但公网不通：在手机浏览器打开 http://192.168.100.200 注销并重新登录，恢复 IPv6 后再连接 usque。' }
-        : { text:'先连上校园网 CAUC-DORM 并完成认证，再回来重新检测。', action:'guide1' };
+      var aUnknown = (env.ipv6)
+        ? { text:'有 IPv6 默认路由但公网/隧道不通：点「修复 usque」会直接探测 IPv6 443，并在门户已登录时自动免密绑定 IPv6、重连验证。', action:'repair' }
+        : { text:'先连上校园网并完成认证，再回来重新检测。', action:'guide1' };
       return {
         status:'unknown', tone:'unknown', pill:'无法判定', title:'无法判定',
         desc:'检测请求没有拿到结果，暂时无法确认免流是否生效。',
@@ -187,7 +209,7 @@ function lvOf(m){
         }
         return {
           status:'inactive', tone:'bad', pill:'未生效', title:'免流未生效',
-          desc: inList
+          desc: inListNow
             ? '当前 Wi-Fi 有 IPv6 路由却不可用，不满足“校园网 IPv6”条件，无法承载免流隧道。'
             : '当前既不在校园网名单内，也没有可用的 WARP 隧道。',
           heroDesc:'当前网络不满足免流条件。',
@@ -200,7 +222,7 @@ function lvOf(m){
         desc:'系统 VPN 显示已连接，但 Cloudflare 出口没有识别为 WARP，请求未进入 WARP 隧道。',
         heroDesc:'出口不是 WARP，请重连 usque。',
         checks:checks,
-        advice:{ text:'断开并重新连接 usque，让隧道重新协商 WARP 出口，再检测一次。', action:'reconnect' }
+        advice:{ text:'VPN 接口存在但出口未走 WARP（残留假隧道或 IPv6 绑定已失效）：点「修复 usque」自动验证并重连。', action:'repair' }
       };
     }
 
@@ -219,12 +241,12 @@ function lvOf(m){
     if (!campus) {
       return {
         status:'offcampus', tone:'warn', pill:'不构成免流', title:'不构成免流',
-        desc: inList
+        desc: inListNow
           ? 'WARP 已开启，但当前 Wi-Fi 缺少可用的 IPv6 默认路由，外层无法走校园 IPv6，不计入校园网免流。'
           : 'WARP 隧道仍开着，但当前不在校园网（SSID 不在名单），流量走的是蜂窝或其他网络，不构成免流。',
         heroDesc:'WARP 已开启，但不在校园网 IPv6 环境。',
         checks:checks,
-        advice: inList
+        advice: inListNow
           ? { text:'切换到有 IPv6 的校园网（CAUC-DORM）并完成认证，再重新检测。', action:'guide1' }
           : { text:'离开校园网时请手动断开 usque，避免继续消耗蜂窝流量。', action:'disconnect' }
       };
@@ -301,7 +323,7 @@ function finishCheck(){
 function applyState(st){
   var e = state.env;
   e.ssid = st.ssid || '';
-  e.ssidList = Array.isArray(st.ssidList) ? st.ssidList : [];
+  e.ssidList = dedupeList(Array.isArray(st.ssidList) ? st.ssidList : []);
   e.ipv6 = !!st.ipv6;
   e.vpn = !!st.vpn;
   e.auto = !!st.auto;
@@ -339,6 +361,8 @@ function sync(){
   }
   var sig = JSON.stringify([
     state.tab, state.step, state.editingList, state.detecting, state.connecting,
+    state.repairing, state.repairMsg, state.repairSummary, state.repairDone, state.repairOk,
+    state.repairSteps.map(function(s){ return s.label + ':' + s.state + ':' + s.text; }).join('|'),
     state.env, state.flags, state.logs.length, tail,
     state.result ? [state.result.at, state.result.status, state.result.title, state.result.pill] : null
   ]);
@@ -354,7 +378,7 @@ function sync(){
 
 // ------------------------------------------------------------ 动作
 function connectUsque(){
-  if (state.connecting) return;
+  if (state.connecting || state.repairing) return;
   if (!CF) { toast('原生桥不可用'); return; }
   clearTimers();
   state.connecting = true;
@@ -371,6 +395,52 @@ function disconnectUsque(){
   CF.action('openUsque');
   toast('已打开 usque，请在里面点「断开」');
 }
+
+// usque 一键修复：原生侧绑定 Wi-Fi 探测 IPv6 443 → 不通自动免密绑定门户 IPv6 → 清假隧道并自动重连 → 以 warp=on 验收
+function repairUsque(){
+  if (state.repairing || state.detecting) return;
+  if (!CF) { toast('原生桥不可用'); return; }
+  clearTimers();
+  state.repairing = true;
+  state.repairMsg = '开始诊断…';
+  state.repairSummary = '';
+  state.repairDone = false;
+  state.repairOk = false;
+  state.repairSteps = [];
+  pendingRepair = 'rp' + (++repairSeq);
+  renderAll();
+  CF.repairUsque(pendingRepair);
+  later(function(){
+    if (state.repairing && pendingRepair) {
+      pendingRepair = null;
+      state.repairing = false;
+      state.repairDone = true;
+      state.repairOk = false;
+      state.repairSummary = '修复超时（75 秒）：请查看下方已完成的诊断步骤，或稍后重试';
+      renderAll();
+      toast('修复超时：请稍后重试');
+    }
+  }, 75000);   // 原生最长约 17s IPv6 联动 + 6s 假隧道断开 + 30s 重连验证，留足余量
+}
+
+// 原生修复进度 / 结果回调：done=false 实时刷新按钮与步骤明细卡片；done=true 收尾并保留明细卡片，成功则自动重新检测
+window.__cfRepair = function(token, res){
+  if (!state.repairing || token !== pendingRepair || !res) return;
+  state.repairSteps = res.steps || [];
+  if (!res.done) {
+    state.repairMsg = res.msg || '处理中…';
+    if (state.tab === 'home') renderPrimary();
+    return;
+  }
+  pendingRepair = null;
+  state.repairing = false;
+  state.repairMsg = '';
+  state.repairDone = true;
+  state.repairOk = !!res.ok;
+  state.repairSummary = res.msg || '';
+  renderAll();
+  if (res.ok) later(function(){ runCheck(); }, 500);
+};
 
 function toggleAuto(){
   var next = !state.env.auto;
@@ -394,24 +464,56 @@ function turnAutoOn(){
 
 function toggleEditList(){
   state.editingList = !state.editingList;
-  renderSsids();
   if (state.editingList) {
+    state.editList = state.env.ssidList.slice();
+    renderSsids();
     var inp = $('#ssidInput');
-    inp.value = state.env.ssidList.join(', ');
+    inp.value = '';
     inp.focus();
-    inp.select();
+  } else {
+    state.editList = [];
+    renderSsids();
   }
 }
 
+function addSsid(){
+  var inp = $('#ssidInput');
+  var val = normSsid(inp.value);
+  if (!val) { toast('请输入 Wi-Fi 名称'); inp.focus(); return false; }
+  if (state.editList.some(function(x){ return sameSsid(x, val); })) {
+    toast('该 Wi-Fi 已在名单中');
+    inp.focus();
+    inp.select();
+    return false;
+  }
+  state.editList.push(val);
+  inp.value = '';
+  renderSsids();
+  inp.focus();
+  return true;
+}
+
+function removeSsid(index){
+  if (index < 0 || index >= state.editList.length) return;
+  state.editList.splice(index, 1);
+  renderSsids();
+}
+
 function saveList(){
-  var raw = $('#ssidInput').value.trim();
-  var list = raw.split(/[,，\s]+/).map(function(s){ return s.trim(); }).filter(Boolean);
-  list = list.filter(function(v, i, arr){ return arr.indexOf(v) === i; });
+  // 输入框里尚未点「添加」的名称一并纳入（空值/重复自动忽略）
+  var inp = $('#ssidInput');
+  if (inp) {
+    var pending = normSsid(inp.value);
+    if (pending && !state.editList.some(function(x){ return sameSsid(x, pending); })) {
+      state.editList.push(pending);
+    }
+  }
+  var list = dedupeList(state.editList);
   if (!list.length) { toast('至少保留一个 SSID'); return; }
-  var out = list.join(', ');
   state.env.ssidList = list;
+  state.editList = [];
   state.editingList = false;
-  CF.saveSsids(out);
+  CF.saveSsids(JSON.stringify(list));
   renderAll();
   toast('名单已更新，重新检测后按新名单判定');
   later(sync, 350);
@@ -488,7 +590,7 @@ function renderHero(){
       $('#btnCheckIcon').innerHTML = '<span class="spin"></span>';
       $('#btnCheckText').textContent = '检测中 · ' + (STAGE_NAMES[state.detStage] || '');
     } else {
-      btn.disabled = state.connecting;
+      btn.disabled = state.connecting || state.repairing;
       $('#btnCheckIcon').innerHTML = icon('radar');
       $('#btnCheckText').textContent = state.result ? '重新检测' : '检测免流状态';
     }
@@ -497,9 +599,64 @@ function renderHero(){
       ub.disabled = true;
       ub.innerHTML = '<span class="spin"></span><span>正在拉起 usque…</span>';
     } else {
-      ub.disabled = state.detecting;
+      ub.disabled = state.detecting || state.repairing;
       ub.innerHTML = icon('pulse') + '<span>打开 usque 并连接</span>';
     }
+    var rb = $('#btnRepair');
+    if (rb) {
+      if (state.repairing) {
+        rb.disabled = true;
+        rb.innerHTML = '<span class="spin"></span><span>正在修复…</span>';
+      } else {
+        rb.disabled = state.detecting || state.connecting;
+        rb.innerHTML = icon('rotate') + '<span>修复 usque</span>';
+      }
+    }
+    renderRepair();
+  }
+
+  function repairCardHTML(){
+    var steps = state.repairSteps || [];
+    var tone, pill, title, ic;
+    if (state.repairing) {
+      tone = 'tone-detect'; pill = '修复中'; title = '正在诊断并修复 usque…';
+      ic = '<span class="spin-dark"></span>';
+    } else if (state.repairOk) {
+      tone = 'tone-ok'; pill = '已修复'; title = 'usque 自动修复完成';
+      ic = icon('shield-check');
+    } else {
+      tone = 'tone-warn'; pill = '未全部完成'; title = 'usque 修复报告';
+      ic = icon('alert');
+    }
+    var summary = state.repairing ? state.repairMsg : (state.repairSummary || state.repairMsg);
+    var list = steps.map(function(s){
+      var cls = s.state === 'ok' ? 'is-ok' : (s.state === 'warn' ? 'is-unk' : (s.state === 'doing' ? 'is-doing' : 'is-fail'));
+      var glyph = s.state === 'ok' ? 'check' : (s.state === 'warn' ? 'minus' : (s.state === 'doing' ? 'minus' : 'x'));
+      return '<li class="' + cls + '"><span class="ck">' + icon(glyph) + '</span><div><b>' + esc(s.label) + '</b><p>' + esc(s.text) + '</p></div></li>';
+    }).join('');
+    // 当前 Wi-Fi 不在名单时提供一键加入（只改名单，不影响本次已执行的修复）
+    var extra = '';
+    if (!state.repairing && state.env.ssid && !inList(state.env.ssid, state.env.ssidList)) {
+      extra = '<div class="advice repair-advice"><p>当前 SSID「' + esc(state.env.ssid) + '」不在自动名单内：加入后，以后连上它时自动模式也会帮你拉起免流。</p>' +
+        '<button class="adv-btn adv-btn-ghost" type="button" data-repair-act="addSsid">' + icon('wifi') + '<span>把「' + esc(state.env.ssid) + '」加入名单</span></button></div>';
+    }
+    return '<article class="result ' + tone + ' repair-card">' +
+      '<div class="result-head">' +
+        '<div class="result-icon">' + ic + '</div>' +
+        '<div class="result-title"><small>usque 修复报告</small><h3>' + esc(title) + '</h3></div>' +
+        '<span class="pill">' + pill + '</span>' +
+      '</div>' +
+      (summary ? '<p class="result-desc">' + esc(summary) + '</p>' : '') +
+      (list ? '<ul class="checks">' + list + '</ul>' : '') +
+      extra +
+    '</article>';
+  }
+
+  function renderRepair(){
+    var host = $('#repairWrap');
+    if (!host) return;
+    if (!state.repairing && !state.repairDone && !(state.repairSteps && state.repairSteps.length)) { host.innerHTML = ''; return; }
+    host.innerHTML = repairCardHTML();
   }
 
   function detectingHTML(){
@@ -544,12 +701,14 @@ function renderHero(){
   var ADVICE_LABEL = {
     connect:'打开 usque 并连接',
     reconnect:'重新连接 usque',
+    repair:'修复 usque',
     guide1:'查看第 1 步引导',
     disconnect:'断开 usque 隧道'
   };
 
   function actionIcon(a){
     if (a === 'connect' || a === 'reconnect') return 'pulse';
+    if (a === 'repair') return 'rotate';
     if (a === 'disconnect') return 'x';
     if (a === 'guide1') return 'compass';
     return 'arrow-right';
@@ -564,8 +723,8 @@ function renderHero(){
       var glyph = c.state === 'ok' ? 'check' : (c.state === 'unknown' ? 'minus' : 'x');
       return '<li class="' + cls + '"><span class="ck">' + icon(glyph) + '</span><div><b>' + c.label + '</b><p>' + esc(c.text) + '</p></div></li>';
     }).join('');
-    var act = (r.advice && r.advice.action)
-      ? '<button class="adv-btn" type="button" data-act="' + r.advice.action + '"' + (state.connecting ? ' disabled' : '') + '>' +
+  var act = (r.advice && r.advice.action)
+      ? '<button class="adv-btn" type="button" data-act="' + r.advice.action + '"' + ((state.connecting || state.repairing) ? ' disabled' : '') + '>' +
           icon(actionIcon(r.advice.action)) + '<span>' + (ADVICE_LABEL[r.advice.action] || '继续') + '</span></button>'
       : '';
     var adv = r.advice
@@ -617,6 +776,22 @@ function renderHero(){
       : '已关闭 · 需手动连接 usque';
   }
 
+  function renderEditList(){
+    var host = $('#ssidEditList');
+    if (!host) return;
+    if (!state.editList.length) {
+      host.innerHTML = '<div class="ssid-empty">暂无条目，在下方输入 Wi-Fi 名称并点「添加」</div>';
+      return;
+    }
+    host.innerHTML = state.editList.map(function(x, i){
+      return '<div class="ssid-row">' + icon('wifi') +
+        '<span class="ssid-name">' + esc(x) + '</span>' +
+        '<button class="ssid-del" type="button" data-del="' + i + '" aria-label="删除 ' + esc(x) + '">' +
+          icon('x') + '<span>删除</span></button>' +
+        '</div>';
+    }).join('');
+  }
+
   function renderSsids(){
     var e = state.env, editing = state.editingList;
     $('#listEdit').hidden = !editing;
@@ -625,23 +800,20 @@ function renderHero(){
     var chips = e.ssidList.map(function(x){
       return '<span class="chip">' + icon('wifi') + esc(x) + '</span>';
     });
-    if (e.ssidList.indexOf(e.ssid) < 0) {
+    if (e.ssid && !inList(e.ssid, e.ssidList)) {
       chips.push('<span class="chip warn">' + icon('alert') + '当前「' + esc(e.ssid) + '」不在名单</span>');
     } else if (e.ssid) {
       chips.push('<span class="chip cur">' + icon('check') + '当前已命中</span>');
     }
     $('#ssidChips').innerHTML = chips.join('');
-    if (editing) {
-      var inp = $('#ssidInput');
-      if (document.activeElement !== inp) inp.value = e.ssidList.join(', ');
-    }
+    if (editing) renderEditList();
   }
 
   function stepStatus(step){
     var e = state.env, n = step.n, d = isDone(n), f = state.flags;
-    var inList = e.ssidList.indexOf(e.ssid) >= 0;
+    var hit = inList(e.ssid, e.ssidList);
     if (n === 1) {
-      if (inList) return 'Wi-Fi：' + e.ssid;
+      if (hit) return 'Wi-Fi：' + e.ssid;
       return e.ssid ? ('当前 Wi-Fi：' + e.ssid + '（非校园网）') : '尚未连接校园网 CAUC-DORM';
     }
     if (n === 2) {
@@ -837,6 +1009,7 @@ function onAdviceClick(ev){
   var act = b.dataset.act;
   if (act === 'connect' || act === 'reconnect') connectUsque();
   else if (act === 'disconnect') disconnectUsque();
+  else if (act === 'repair') repairUsque();
   else if (act === 'guide1') { state.step = 1; setTab('guide'); goStep(1); }
 }
 
@@ -846,12 +1019,18 @@ function bind(){
   });
   $('#btnCheck').addEventListener('click', runCheck);
   $('#btnUsque').addEventListener('click', connectUsque);
+  $('#btnRepair').addEventListener('click', repairUsque);
   $('#prepCard').addEventListener('click', function(){ setTab('guide'); });
   $('#btnLogTop').addEventListener('click', function(){ setTab('logs'); });
   $('#swAuto').addEventListener('click', toggleAuto);
   $('#btnEditList').addEventListener('click', toggleEditList);
   $('#btnSaveList').addEventListener('click', saveList);
-  $('#ssidInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') saveList(); });
+  $('#btnAddSsid').addEventListener('click', addSsid);
+  $('#ssidInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); addSsid(); } });
+  $('#ssidEditList').addEventListener('click', function(e){
+    var del = e.target.closest('[data-del]');
+    if (del) removeSsid(Number(del.dataset.del));
+  });
   $('#btnPrev').addEventListener('click', function(){ if (state.step > 1) goStep(state.step - 1); });
   $('#btnNext').addEventListener('click', onNext);
   $('#stepper').addEventListener('click', function(e){
@@ -865,6 +1044,17 @@ function bind(){
     if (e.target.closest('#stepAction')) onStepAction();
   });
   $('#resultWrap').addEventListener('click', onAdviceClick);
+  $('#repairWrap').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-repair-act="addSsid"]');
+    if (!b || b.disabled || !CF || !state.env.ssid) return;
+    var ssid = state.env.ssid;
+    var list = dedupeList(state.env.ssidList.concat([ssid]));
+    state.env.ssidList = list;
+    CF.saveSsids(JSON.stringify(list));
+    renderAll();
+    later(sync, 350);
+    toast('已把「' + ssid + '」加入校园网名单');
+  });
   $('#btnBattery').addEventListener('click', function(){ CF.action('openBattery'); });
   $('#btnVpnSet').addEventListener('click', function(){ CF.action('openVpnSettings'); });
   $('#btnWizard').addEventListener('click', showWizard);

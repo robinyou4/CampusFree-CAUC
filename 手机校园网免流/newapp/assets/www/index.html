@@ -80,8 +80,10 @@
 
             <div class="btn-row">
               <button class="btn-ghost" id="btnUsque" type="button"><svg class="ic"><use href="#i-pulse"/></svg><span id="btnUsqueText">打开 usque 并连接</span></button>
+              <button class="btn-ghost" id="btnRepair" type="button" title="遇到 usque 连接失败时，自动诊断并尝试修复"><svg class="ic"><use href="#i-rotate"/></svg><span id="btnRepairText">修复 usque</span></button>
             </div>
 
+            <div id="repairWrap" aria-live="polite"></div>
             <div id="resultWrap" aria-live="polite"></div>
 
             <button class="card prep-card" id="prepCard" type="button">
@@ -118,8 +120,12 @@
               </div>
               <div class="chips" id="ssidChips"></div>
               <div class="list-edit" id="listEdit" hidden>
-                <input id="ssidInput" type="text" spellcheck="false" autocomplete="off" placeholder="多个 SSID 用逗号分隔" aria-label="校园网 Wi-Fi 名单">
-                <button class="text-btn" id="btnSaveList" type="button">保存</button>
+                <div class="ssid-edit-list" id="ssidEditList"></div>
+                <div class="ssid-add-row">
+                  <input id="ssidInput" type="text" spellcheck="false" autocomplete="off" placeholder="输入校园网 Wi-Fi 名称" aria-label="新增校园网 Wi-Fi 名称">
+                  <button class="ssid-add-btn" id="btnAddSsid" type="button">添加</button>
+                </div>
+                <button class="ssid-save-btn" id="btnSaveList" type="button">保存</button>
               </div>
             </div>
           </section>

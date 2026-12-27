@@ -20,6 +20,7 @@ const STUB = `
 window.__stub = { ssid:'CAUC-DORM', ssidList:['CAUC-DORM'], ipv6:true, v6Cernet:true, vpn:false, auto:true, watching:true, usque:true, locPerm:true, locOn:true, a11y:true, a11yBound:true, overlay:true, setupDone:false };
 window.__calls = [];
 window.__traceMode = 'auto';
+window.__repairMode = 'ok';
 window.__logs = [
   {t:'02:47:01', m:'自动连接服务已启动'},
   {t:'02:47:02', m:'检测到校园网：ssid=CAUC-DORM ipv6=有 vpn=false campus=true → 拉起 usque'},
@@ -30,11 +31,25 @@ window.CF = {
   logs: function(){ return JSON.stringify(window.__logs); },
   action: function(n){ window.__calls.push(['action', n]); },
   toggleAuto: function(on){ window.__calls.push(['toggleAuto', on]); window.__stub.auto = on; window.__stub.watching = on; },
-  saveSsids: function(raw){ window.__calls.push(['saveSsids', raw]); window.__stub.ssidList = raw.split(/\\s*,\\s*/); },
+  saveSsids: function(raw){ window.__calls.push(['saveSsids', raw]); try { window.__stub.ssidList = JSON.parse(raw); } catch(e){ window.__stub.ssidList = String(raw).split(/\\s*,\\s*/).filter(Boolean); } },
   copyText: function(text, msg){ window.__calls.push(['copyText', msg, text.length]); },
   wizardCopyParams: function(){ window.__calls.push(['wizardCopyParams']); },
   wizardDone: function(){ window.__calls.push(['wizardDone']); window.__stub.setupDone = true; },
   toastMsg: function(m){ window.__calls.push(['toastMsg', m]); },
+  repairUsque: function(token){
+    window.__calls.push(['repairUsque', token]);
+    setTimeout(function(){
+      window.__cfRepair(token, { done:false, ok:false, msg:'探测校园网 IPv6 出口…', steps:[{label:'usque 已安装', state:'ok', text:'已安装 usque'}] });
+    }, 100);
+    setTimeout(function(){
+      if (window.__repairMode === 'fail') {
+        window.__cfRepair(token, { done:true, ok:false, msg:'校园网 IPv6 出口不通（usque 报 HTTP/3、HTTP/2 均连接失败通常就是这个原因）：已打开校园网登录页，请完成或重新登录，返回后再点一次修复', steps:[{label:'usque 已安装', state:'ok', text:'已安装 usque'}, {label:'IPv6 出口探测', state:'fail', text:'usque IPv6 端点不可达'}] });
+      } else {
+        window.__stub.vpn = true;
+        window.__cfRepair(token, { done:true, ok:true, msg:'修复完成：隧道已建立，正在检测免流状态', steps:[{label:'usque 已安装', state:'ok', text:'已安装 usque'}, {label:'WARP 隧道', state:'ok', text:'隧道已建立'}] });
+      }
+    }, 900);
+  },
   check: function(token){ window.__calls.push(['check', token]); var s = window.__stub, mode = window.__traceMode; var res;
     if (mode === 'fail') res = {ok:false, error:'连接超时（5s）'};
     else if (s.vpn) res = {ok:true, warp:'on', ip:'104.28.240.136', colo:'HKG'};
@@ -176,16 +191,51 @@ try {
   s = await ev(`({ step: document.querySelector('.step-eyebrow').textContent, title: document.querySelector('.step-heading h2').textContent, calls: window.__calls.filter(c => c[0] === 'toggleAuto').map(c => c[1]), logMeta: document.querySelector('#logMetaText').textContent })`);
   assert('13.step6NextTurnsOn', s.step === 'STEP 07 / 07' && s.title === '检测并确认免流生效' && s.calls.join() === 'false,true' && s.logMeta === '服务运行中', s);
 
-  // 5) 名单编辑
+  // 5) 名单编辑：多条目新增 / 删除 / 去重 / 空名拦截 / 保存
   await ev(`document.querySelector('.tab[data-tab="home"]').click()`); await sleep(250);
   await ev(`document.querySelector('#btnEditList').click()`); await sleep(200);
-  await ev(`document.querySelector('#ssidInput').value = 'CAUC-DORM, CAUC-5G'; document.querySelector('#btnSaveList').click()`); await sleep(350);
-  s = await ev(`({ chips: [...document.querySelectorAll('#ssidChips .chip')].map(c => c.textContent), saved: window.__calls.filter(c => c[0] === 'saveSsids').map(c => c[1]), toast: document.querySelector('#toast').textContent, hidden: document.querySelector('#listEdit').hidden })`);
-  assert('14.ssidSave', s.saved.join() === 'CAUC-DORM, CAUC-5G' && s.chips.some(c => c.includes('CAUC-5G')) && s.hidden === true, s);
+  s = await ev(`({ rows: [...document.querySelectorAll('#ssidEditList .ssid-row .ssid-name')].map(x => x.textContent), hidden: document.querySelector('#listEdit').hidden, label: document.querySelector('#btnEditList').textContent, toast: '' })`);
+  assert('14.ssidEditOpen', s.rows.join('|') === 'CAUC-DORM' && s.hidden === false && s.label === '取消', s);
+  await ev(`document.querySelector('#ssidInput').value = '   '; document.querySelector('#btnAddSsid').click()`); await sleep(150);
+  s = await ev(`({ rows: document.querySelectorAll('#ssidEditList .ssid-row').length, toast: document.querySelector('#toast').textContent })`);
+  assert('14b.ssidEmptyRejected', s.rows === 1 && s.toast === '请输入 Wi-Fi 名称', s);
+  await ev(`var i = document.querySelector('#ssidInput'); i.value = ' CAUC-5G '; document.querySelector('#btnAddSsid').click()`); await sleep(150);
+  await ev(`var i = document.querySelector('#ssidInput'); i.value = 'CAUC-LIB'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`); await sleep(150);
+  s = await ev(`({ rows: [...document.querySelectorAll('#ssidEditList .ssid-row .ssid-name')].map(x => x.textContent), input: document.querySelector('#ssidInput').value })`);
+  assert('14c.ssidAdd', s.rows.join('|') === 'CAUC-DORM|CAUC-5G|CAUC-LIB' && s.input === '', s);
+  await shot('01b_home_editlist');
+  await ev(`var i = document.querySelector('#ssidInput'); i.value = 'cauc-5g'; document.querySelector('#btnAddSsid').click()`); await sleep(150);
+  s = await ev(`({ rows: document.querySelectorAll('#ssidEditList .ssid-row').length, toast: document.querySelector('#toast').textContent })`);
+  assert('14d.ssidDupRejected', s.rows === 3 && s.toast === '该 Wi-Fi 已在名单中', s);
+  await ev(`document.querySelectorAll('#ssidEditList [data-del]')[2].click()`); await sleep(150);
+  s = await ev(`[...document.querySelectorAll('#ssidEditList .ssid-row .ssid-name')].map(x => x.textContent)`);
+  assert('14e.ssidDelete', s.join('|') === 'CAUC-DORM|CAUC-5G', s);
+  await ev(`document.querySelector('#btnSaveList').click()`); await sleep(400);
+  s = await ev(`({ chips: [...document.querySelectorAll('#ssidChips .chip')].map(c => c.textContent), saved: window.__calls.filter(c => c[0] === 'saveSsids').map(c => c[1]), toast: document.querySelector('#toast').textContent, hidden: document.querySelector('#listEdit').hidden, label: document.querySelector('#btnEditList').textContent })`);
+  assert('15.ssidSave', s.saved.length === 1 && s.saved[0] === '["CAUC-DORM","CAUC-5G"]' && s.chips.some(c => c.includes('CAUC-5G')) && s.hidden === true && s.label === '编辑', s);
+
+  // 5b) 连接任一已添加 WiFi（含大小写不同）都应命中免流判定
+  await ev(`window.__stub.ssid = 'CAUC-5G'; window.__stub.vpn = true; window.__stub.ipv6 = true;`); await sleep(1200);
+  await ev(`document.querySelector('#btnCheck').click()`); await sleep(1300);
+  s = await ev(`({ title: document.querySelector('.result-title h3').textContent, check0: document.querySelectorAll('.result .checks li p')[0].textContent, mSsid: document.querySelector('#mSsid').textContent, chips: [...document.querySelectorAll('#ssidChips .chip')].map(c => c.textContent) })`);
+  assert('15b.ssidMultiMatch', s.title === '免流已生效' && s.check0.includes('CAUC-5G 在名单内') && s.mSsid === 'CAUC-5G' && s.chips.some(c => c.includes('当前已命中')), s);
+  await ev(`window.__stub.ssid = 'cauc-5g';`); await sleep(1200);
+  await ev(`document.querySelector('#btnCheck').click()`); await sleep(1300);
+  s = await ev(`({ title: document.querySelector('.result-title h3').textContent, check0: document.querySelectorAll('.result .checks li p')[0].textContent })`);
+  assert('15c.ssidCaseInsensitive', s.title === '免流已生效' && s.check0.includes('cauc-5g 在名单内'), s);
+  // 名单里是输入法长横线（– U+2013）时，也应命中真实 SSID（- ASCII 连字符）
+  await ev(`window.__stub.ssid = 'CAUC-DORM'; window.__stub.ssidList = ['CAUC\u2013DORM'];`); await sleep(1200);
+  await ev(`document.querySelector('#btnCheck').click()`); await sleep(1300);
+  s = await ev(`({ title: document.querySelector('.result-title h3').textContent, check0: document.querySelectorAll('.result .checks li p')[0].textContent })`);
+  assert('15c2.ssidDashVariant', s.title === '免流已生效' && s.check0.includes('CAUC-DORM 在名单内'), s);
+  await ev(`window.__stub.ssid = 'CAUC-DORM'; window.__stub.ssidList = ['CAUC-DORM', 'CAUC-5G'];`); await sleep(1200);
+
+  // 5c) 全部删除后保存应被拦截；取消退出不保存
   await ev(`document.querySelector('#btnEditList').click()`); await sleep(150);
-  await ev(`document.querySelector('#ssidInput').value = '   '; document.querySelector('#btnSaveList').click()`); await sleep(200);
-  s = await ev(`({ toast: document.querySelector('#toast').textContent, saved: window.__calls.filter(c => c[0] === 'saveSsids').length })`);
-  assert('15.ssidEmptyRejected', s.toast === '至少保留一个 SSID' && s.saved === 1, s);
+  await ev(`while (document.querySelector('#ssidEditList [data-del]')) document.querySelector('#ssidEditList [data-del]').click()`); await sleep(150);
+  await ev(`document.querySelector('#btnSaveList').click()`); await sleep(250);
+  s = await ev(`({ toast: document.querySelector('#toast').textContent, saved: window.__calls.filter(c => c[0] === 'saveSsids').length, hidden: document.querySelector('#listEdit').hidden, emptyHint: document.querySelector('#ssidEditList .ssid-empty') ? document.querySelector('#ssidEditList .ssid-empty').textContent : '' })`);
+  assert('15d.ssidAllDeletedRejected', s.toast === '至少保留一个 SSID' && s.saved === 1 && s.hidden === false && s.emptyHint.includes('暂无条目'), s);
   await ev(`document.querySelector('#btnEditList').click()`); await sleep(150);
 
   // 6) 日志页 + 复制
@@ -208,8 +258,8 @@ try {
   await ev(`document.querySelector('.tab[data-tab="home"]').click()`); await sleep(250);
   await ev(`window.__stub.vpn = false; window.__traceMode = 'fail';`); await sleep(1200);
   await ev(`document.querySelector('#btnCheck').click()`); await sleep(1300);
-  s = await ev(`({ title: document.querySelector('.result-title h3').textContent, pill: document.querySelector('.result .pill').textContent, advice: document.querySelector('.advice p').textContent, advBtn: !!document.querySelector('.adv-btn'), mainBtn: document.querySelector('#btnCheckText').textContent, heroUse: document.querySelector('#orbitUse').getAttribute('href') })`);
-  assert('19.unknown', s.title === '无法判定' && s.pill === '无法判定' && s.advBtn === false && s.mainBtn === '重新检测' && s.advice.includes('重新登录') && s.heroUse === '#i-question', s);
+  s = await ev(`({ title: document.querySelector('#resultWrap .result-title h3').textContent, pill: document.querySelector('#resultWrap .result .pill').textContent, advice: document.querySelector('#resultWrap .advice p').textContent, advBtn: document.querySelector('#resultWrap .adv-btn') ? document.querySelector('#resultWrap .adv-btn').textContent.trim() : false, mainBtn: document.querySelector('#btnCheckText').textContent, heroUse: document.querySelector('#orbitUse').getAttribute('href') })`);
+  assert('19.unknown', s.title === '无法判定' && s.pill === '无法判定' && s.advBtn === '修复 usque' && s.mainBtn === '重新检测' && s.advice.includes('修复 usque') && s.advice.includes('免密绑定 IPv6') && s.heroUse === '#i-question', s);
 
   await ev(`window.__traceMode = 'warp_on_no_vpn'; window.__stub.vpn = false;`); await sleep(1200);
   await ev(`document.querySelector('#btnCheck').click()`); await sleep(1300);
@@ -249,6 +299,45 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 2, mobile: true }); await sleep(300);
   s = await ev(`({ ox: document.documentElement.scrollWidth - window.innerWidth, guideOx: (() => { document.querySelector('.tab[data-tab="guide"]').click(); return document.documentElement.scrollWidth - window.innerWidth; })() })`);
   assert('25.noOverflow360', s.ox === 0 && s.guideOx === 0, s);
+
+  // 11) 修复 usque：点击进入修复中（按钮转圈/主按钮禁用）→ 进度文案刷新 → 成功回调后自动重新检测并生效
+  await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 915, deviceScaleFactor: 2, mobile: true }); await sleep(200);
+  await ev(`document.querySelector('.tab[data-tab="home"]').click(); window.__stub.vpn=false; window.__stub.ssid='CAUC-DORM'; window.__stub.ssidList=['CAUC-DORM','CAUC-5G']; window.__stub.ipv6=true; window.__traceMode='auto'; window.__repairMode='ok';`);
+  // 等 vpn 变化触发的自动复检结束（检测期间修复按钮禁用）
+  await sleep(1300);
+  for (let i = 0; i < 25; i++) { if (!(await ev(`document.querySelector('#btnRepair').disabled || document.querySelector('#btnCheck').disabled`))) break; await sleep(200); }
+  await sleep(150);
+  let ckBase = await ev(`window.__calls.filter(c => c[0]==='check').length`);
+  await ev(`document.querySelector('#btnRepair').click()`); await sleep(60);
+  s = await ev(`({ calls: window.__calls.filter(c => c[0]==='repairUsque').length, disabled: document.querySelector('#btnRepair').disabled, spin: !!document.querySelector('#btnRepair .spin'), checkDisabled: document.querySelector('#btnCheck').disabled, usqueDisabled: document.querySelector('#btnUsque').disabled })`);
+  assert('25b.repairRunning', s.calls === 1 && s.disabled === true && s.spin === true && s.checkDisabled === true && s.usqueDisabled === true, s);
+  await sleep(260);
+  s = await ev(`({ text: document.querySelector('#btnRepair').textContent.trim(), spin: !!document.querySelector('#btnRepair .spin'), card: (document.querySelector('#repairWrap .result-desc') || {}).textContent || '', cardShown: !!document.querySelector('#repairWrap .repair-card') })`);
+  assert('25c.repairProgress', s.text === '正在修复…' && s.spin === true && s.cardShown === true && s.card.includes('探测校园网 IPv6 出口'), s);
+  ico = await ev(iconAudit);
+  assert('25c2.repairIcons', icoOk(ico), ico);
+  await sleep(2300);
+  s = await ev(`(() => { const q = s => document.querySelector(s); return { btn: q('#btnRepair').textContent.trim(), disabled: q('#btnRepair').disabled, spin: !!q('#btnRepair .spin'), title: q('#resultWrap .result-title h3') ? q('#resultWrap .result-title h3').textContent : null, pill: q('#resultWrap .result .pill') ? q('#resultWrap .result .pill').textContent : null, repairPill: q('#repairWrap .pill') ? q('#repairWrap .pill').textContent : null, repairSteps: document.querySelectorAll('#repairWrap .checks li').length, checks: window.__calls.filter(c => c[0]==='check').length, vpn: window.__stub.vpn }; })()`);
+  assert('25d.repairSuccessRecheck', s.btn === '修复 usque' && s.disabled === false && s.spin === false && s.title === '免流已生效' && s.pill === '已生效' && s.repairPill === '已修复' && s.repairSteps >= 2 && s.checks >= ckBase + 1 && s.vpn === true, { s, ckBase });
+  await shot('08_home_repair_done');
+
+  // 11b) 失败路径：IPv6 出口不通回调 → 提示引导去门户重新登录，不触发检测，按钮恢复
+  await ev(`window.__stub.vpn=false; window.__traceMode='auto'; window.__repairMode='fail';`);
+  await sleep(1300);
+  for (let i = 0; i < 25; i++) { if (!(await ev(`document.querySelector('#btnRepair').disabled || document.querySelector('#btnCheck').disabled`))) break; await sleep(200); }
+  await sleep(150);
+  ckBase = await ev(`window.__calls.filter(c => c[0]==='check').length`);
+  await ev(`document.querySelector('#btnRepair').click()`); await sleep(1500);
+  s = await ev(`(() => { const q = s => document.querySelector(s); return { btn: q('#btnRepair').textContent.trim(), disabled: q('#btnRepair').disabled, toast: q('#toast').textContent, cardText: (q('#repairWrap')||{}).textContent || '', checks: window.__calls.filter(c => c[0]==='check').length }; })()`);
+  assert('25e.repairFailNoRecheck', s.btn === '修复 usque' && s.disabled === false && s.cardText.includes('IPv6 出口不通') && s.cardText.includes('登录页') && s.checks === ckBase && s.cardText.includes('IPv6 出口探测'), { s, ckBase });
+
+  // 11c) 非名单 SSID（CAUC-WIFI）：修复卡片显示一键「加入名单」按钮，点击后保存到名单且不溢出
+  await ev(`window.__stub.ssid='CAUC-WIFI'; window.__stub.ssidList=['CAUC-DORM']; window.__stub.vpn=false; window.__repairMode='fail'; window.__calls = window.__calls.filter(c => c[0]!=='saveSsids');`);
+  await sleep(1300);
+  for (let i = 0; i < 25; i++) { if (!(await ev(`document.querySelector('#btnRepair').disabled || document.querySelector('#btnCheck').disabled`))) break; await sleep(200); }
+  await ev(`document.querySelector('#btnRepair').click()`); await sleep(1500);
+  s = await ev(`(() => { const b = document.querySelector('#repairWrap [data-repair-act="addSsid"]'); if (b) b.click(); return { hadBtn: !!b, saved: window.__calls.filter(c => c[0]==='saveSsids').map(c => JSON.parse(c[1])), listText: document.querySelector('#mSsid').textContent, ox: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+  assert('25f.nonListSsidAddFromRepairCard', s.hadBtn === true && s.saved.length === 1 && s.saved[0].includes('CAUC-WIFI') && s.ox === 0, s);
 
   results.errors = errors;
   assert('26.noRuntimeErrors', errors.length === 0, errors);

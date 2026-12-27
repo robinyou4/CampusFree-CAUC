@@ -23,6 +23,8 @@ import android.os.Looper;
  */
 public class WatchService extends Service {
     public static volatile boolean running = false;
+    /** 一键修复期间暂停自动拉起 usque（避免修 IPv6 时又把隧道拉起来污染路由），到期自动恢复。 */
+    public static volatile long pausedForRepairUntil = 0;
 
     private static final String CH = "cf_watch";
     private static final int NID = 2001;
@@ -116,6 +118,7 @@ public class WatchService extends Service {
                 return;
             }
             if (!auto) return;
+            if (android.os.SystemClock.elapsedRealtime() < pausedForRepairUntil) return;
             if (campus && !vpn) {
                 long now = System.currentTimeMillis();
                 // 冷却：距上次动作超过 60 秒 → 重置重试计数（连续失败后也要能恢复）

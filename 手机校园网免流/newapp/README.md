@@ -1,6 +1,6 @@
 # 校园网免流 · 新版（newapp，WebView 界面）
 
-包名 `cn.campusfree.newui`，versionCode 2 / versionName 2.0，与旧版 `cn.campusfree.app` 独立并存。
+包名 `cn.campusfree.newui`，versionCode 2 / versionName 2.0（旧版 `cn.campusfree.app` 已移除）。
 界面为内嵌 `assets/www/`（HTML + CSS + JS，移植自 `preview/campusfree-redesign.html` 的三 Tab 改版稿），
 通过 `CF` JS 桥调用原生能力；网络判定、自动拉起 usque、无障碍自动点击等业务逻辑与旧版一致。
 
@@ -127,3 +127,30 @@ node   newapp/tools/verify-ui.mjs          # 29 项 PASS、0 运行时异常
   `dist/CampusFree-newui-v2.0.apk(.idsig)` 已同步；`verify-ui` 输出 `newapp/tools/verify-ui.out.json`，真机输出 `newapp/tools/device-out.json`。
 
 - 未选中优化项（W1/W3、L3、N1/N3、G4–G6、D1–D3/D5–D11 等）未改动。
+
+## 2026-12-23 校园网 Wi-Fi 名单支持多条目管理
+
+- 交互（保持原卡片样式）：名单卡「编辑」进入编辑态，逐条列出当前名单（每条带「删除」）；下方输入框 +「添加」新增一条（回车等效）；底部「保存」落盘，「取消」放弃。空名称提示「请输入 Wi-Fi 名称」、忽略大小写重复提示「该 Wi-Fi 已在名单中」、全部删空保存提示「至少保留一个 SSID」；输入框里未点「添加」的名称在保存时自动纳入（重复/空值忽略）。
+- 存储（`Prefs.java`）：名单以 JSON 数组存入原 `ssids` 键（兼容旧版逗号/分号/空白分隔文本，读取时自动迁移）；`normalizeSsids` 统一去首尾空白、去空、忽略大小写去重；`foldSsid` 把常见连字符变体（`– — ‐ ‑ ‒ ― − －`）折叠为 ASCII `-`，`matches(list, ssid)` 作为唯一匹配口径（真机实测：名单里是输入法长横线 `CAUC–DORM`、实际 SSID 为 `CAUC-DORM` 也能命中）。
+- 判定：`NetState.onCampus` 改用 `Prefs.matches`；前端 `app.js` 新增同口径 `sameSsid/inList/dedupeList`，`judge()`、`isDone(1)`、名单 chips、引导第 1 步均按「任一已添加 SSID、忽略大小写」判定；`Bridge.saveSsids` 解析 JSON 数组、拒绝空名单、日志记录规整后的名单，并立即触发自动连接服务一次重评估。
+- 旧版 v1.0（`app/`）曾同步同一套逻辑，随后按用户要求整体移除（源码、旧构建脚本与旧 APK）。
+- 验证：`verify-ui.mjs` 37 项 PASS（新增：编辑态打开、空名拦截、添加/删除、重复拦截、JSON 保存、多 SSID 命中、大小写不敏感、连字符变体、全删拦截）；`verify-contract.py` ALL PASS（新增 8 项多名单契约）；APK 重新构建并同步 `dist/` 并 `adb install -r` 装机（保留数据）。
+- 产物：`dist/CampusFree-newui-v2.0.apk` 87,250 B（SHA256 `77755378202bab236050b44c5e2c743acea5a2030a60f4765a9944662c763b7b`）。
+
+## 修复 usque 按钮（2026-12-23 新增，2026-12-24 二次重构）
+
+总览页「打开 usque 并连接」下方新增「修复 usque」按钮（`#btnRepair`）。针对 usque 报「HTTP/3 与 HTTP/2 均连接失败」，2026-12-24 结合诊断包与真机复测重构为**以 IPv6 门户绑定为核心、以实际 `warp=on` 验收**的全自动链路：
+
+1. 检查 usque 是否已安装；检查无障碍服务（未开启只标警告、**不阻断**纯网络修复）。若系统 VPN 已存在且 `trace` 实测 `warp=on`，直接判定「当前免流正常，无需重启」返回，不做多余重连（同时规避非 VPN 应用绑定 Wi-Fi socket 被系统 VPN 策略拒绝的问题）。
+2. 检查 Wi-Fi 连接与 IPv6 默认路由：**SSID 不在名单只标提示、不阻断**（支持在 `CAUC-WIFI` 等非名单校园 Wi-Fi 直接修复）。结果卡出现「把当前 SSID 加入名单」一键按钮（可选）。
+3. **IPv6 出口探测**：socket 绑定到 Wi-Fi Network 连接 usque IPv6 端点 `2606:4700:104::2:443`（失败自动回退普通直连重试一次）。测 443 而非 80——80 返回 302 常是未认证的强制跳转登录页假通。
+4. **免密门户 IPv6 联动绑定（自动执行、无需密码、不跳浏览器）**：探测不通时，门户 HTTP 请求优先通过 `wifi Network.openConnection` 绑定到 Wi-Fi（失败回退默认直连）；读取 Dr.COM 门户 `http://192.168.100.200/`（不可达时回退网关地址）的 `uid` / `v6ip` / 是否「注销页」，区分「请求失败」与「账号未登录」：
+   - 账号已登录（`v6ip='::'` 或绑定过期）：遍历本机 Wi-Fi 全局 IPv6 候选，请求 `GET <门户>/1.htm?mv6=<IPv6>&url=` 做 IPv4→IPv6 联动认证，校验门户 `v6ip` 已更新并复测 TCP 443 通过即完成，全程不需要账号密码。
+   - 账号未登录（门户为登录页）：回退打开门户登录页，提示登录后再点一次修复。
+5. **先清理假隧道再做 IPv6 修复 + 自动重连**：不再因为 `vpnActive`（tun0 接口还在）就报「无需修复」；已有 VPN 时先请求 Cloudflare trace 验证 `warp=on`。若接口在但 `warp!=on`（残留/假隧道），**在测 IPv6 之前就先断开它**（否则 IPv6 默认路由指向死 `tun0`，探测包源地址会变成隧道内部地址、直连回退也会走进死隧道），同时临时挂起 `WatchService` 自动拉起（`pausedForRepairUntil`），由无障碍在限时受控窗口内**只点「断开」**确认 `tun0` 消失；然后在纯 Wi-Fi 直连下完成 IPv6 检测/门户免密绑定（候选只取 `wlan*` 地址、排除 `2606:4700:` 隧道段，VPN 存在时不回退默认路由），最后再自动点「连接 / 重试」并自动确认 VPN 授权弹窗。若 14 秒内未能断开残留隧道，则明确提示先去 usque 手动断开，不带着坏隧道硬修。
+6. **成功验收**：轮询最多 30 秒，不仅要求隧道接口存在，还要求 `trace` 实际返回 `warp=on` 才报修复成功，随后自动重新检测免流状态。
+7. **修复明细卡片**：新增 `#repairWrap` 常驻报告卡（`renderRepair` / `repairCardHTML`），逐步展示每项 `ok / warn / fail` 与原因，不再只靠按钮文字和一闪而过的 Toast；前端超时放宽到 75s。
+
+判定结果为「无法判定」（有 IPv6 默认路由）、或「VPN 已连接但出口 `warp=off`」时，结果卡的建议按钮均改为「修复 usque」（`advice.action='repair'`）。
+
+原生实现：`MainActivity.doRepair` / `probeUsqueV6` / `httpGetOnNetwork` / `discoverPortalBase` / `wifiGlobalIpv6Candidates` / `openPortalUrl` / `emitRepair`，无障碍侧 `AutoClickService.inRepairWindow()`，桥方法 `CF.repairUsque(token)`，回调 `window.__cfRepair(token, {done, ok, msg, steps})`。

@@ -37,6 +37,18 @@ public class AutoClickService extends AccessibilityService {
     private static final String[][] CONNECT_WORDS = {
             {"连接"}, {"Connect"}, {"点击连接"}, {"重试"}, {"Retry"}
     };
+    private static final String[][] DISCONNECT_WORDS = {
+            {"断开"}, {"Disconnect"}
+    };
+
+    /** 一键修复窗口截止时间（SystemClock.elapsedRealtime）。窗口内忽略名单与 vpnActive 限制，让报错页的「重试/连接」能被点到。 */
+    public static volatile long repairUntil = 0;
+    /** 受控清理假隧道截止时间：仅当 doRepair 确认 VPN 存在但 warp!=on 时设置，点一次「断开」后由 doRepair 清零。 */
+    public static volatile long disconnectRequestUntil = 0;
+
+    public static boolean inRepairWindow() {
+        return SystemClock.elapsedRealtime() < repairUntil;
+    }
 
     private long lastAction = 0;      // 任意一次点击（弹窗防抖用）
     private long lastUsqueClick = 0;  // 上一次点击 usque 主按钮
@@ -63,7 +75,8 @@ public class AutoClickService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
         try {
-            if (!Prefs.auto(this)) return;
+            boolean repair = inRepairWindow();
+            if (!Prefs.auto(this) && !repair) return;
             CharSequence pkgCs = event.getPackageName();
             if (pkgCs == null) return;
             String p = pkgCs.toString();
@@ -75,7 +88,8 @@ public class AutoClickService extends AccessibilityService {
             boolean isMiuiSec = p.contains("miui.security");
             boolean isUsque = p.equals(Prefs.USQUE);
             if (!isSysDialog && !isMiuiSec && !isUsque) return;
-            if (!NetState.onCampus(this)) return;
+            // 修复窗口内不要求 SSID 在名单（如 CAUC-WIFI）——由用户显式点击修复发起，且弹窗仍需通过内容白名单校验
+            if (!repair && !NetState.onCampus(this)) return;
 
             if (isSysDialog || isMiuiSec) {
                 // 授权/确认弹窗寿命极短：只做 250ms 防抖，不受 usque 点击节流限制
@@ -119,16 +133,29 @@ public class AutoClickService extends AccessibilityService {
                 }
             } else {
                 if (now - lastUsqueClick < 2500) return;
-                if (NetState.vpnActive(this)) return; // 隧道已在 → 不点，避免点到「断开」
+                if (NetState.vpnActive(this) && !repair) return; // 正常模式：隧道已在不点；修复模式允许点报错页的「重试」
                 AccessibilityNodeInfo root = findRootFor(p);
                 if (root == null) {
                     diag(now, "usque-noroot|" + cls, "usque 事件到达但找不到窗口节点 cls=" + cls + " active=" + activePkg());
                     return;
                 }
                 AccessibilityNodeInfo btn = null;
-                for (String[] w : CONNECT_WORDS) {
-                    btn = findClickableExact(root, w, 0);
-                    if (btn != null) break;
+                // 受控清理假隧道：doRepair 明确要求断开残留隧道时只点「断开」，绝不顺手点「连接/重试」把隧道又拉起来
+                if (repair && SystemClock.elapsedRealtime() < disconnectRequestUntil) {
+                    for (String[] w : DISCONNECT_WORDS) {
+                        btn = findClickableExact(root, w, 0);
+                        if (btn != null) break;
+                    }
+                    if (btn == null) {
+                        diag(now, "usque-wait-disc|" + cls, "受控断开窗口内未找到「断开」按钮（可能已在断开中），本次不点连接 cls=" + cls + " 文本=" + texts(root, 10));
+                        return;
+                    }
+                }
+                if (btn == null) {
+                    for (String[] w : CONNECT_WORDS) {
+                        btn = findClickableExact(root, w, 0);
+                        if (btn != null) break;
+                    }
                 }
                 if (btn != null) {
                     String label = labelOf(btn);
@@ -136,10 +163,10 @@ public class AutoClickService extends AccessibilityService {
                     if (ok) {
                         lastUsqueClick = SystemClock.uptimeMillis();
                         lastAction = lastUsqueClick;
-                        LogBuf.add("已自动点击 usque「" + label + "」");
+                        LogBuf.add("已自动点击 usque「" + label + "」" + (repair ? "（修复窗口）" : ""));
                     }
                 } else {
-                    diag(now, "usque-nobtn|" + cls, "usque 界面未见可点「连接」按钮 cls=" + cls + " 文本=" + texts(root, 16));
+                    diag(now, "usque-nobtn|" + cls, "usque 界面未见可点「连接/重试」按钮 cls=" + cls + " 文本=" + texts(root, 16));
                 }
             }
         } catch (Throwable t) {
