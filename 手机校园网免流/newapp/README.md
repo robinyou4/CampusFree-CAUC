@@ -155,3 +155,20 @@ node   newapp/tools/verify-ui.mjs          # 29 项 PASS、0 运行时异常
 判定结果为「无法判定」（有 IPv6 默认路由）、或「VPN 已连接但出口 `warp=off`」时，结果卡的建议按钮均改为「修复 usque」（`advice.action='repair'`）。
 
 原生实现：`MainActivity.doRepair` / `probeUsqueV6` / `httpGetOnNetwork` / `discoverPortalBase` / `wifiGlobalIpv6Candidates` / `openPortalUrl` / `emitRepair`，无障碍侧 `AutoClickService.inRepairWindow()`，桥方法 `CF.repairUsque(token)`，回调 `window.__cfRepair(token, {done, ok, msg, steps})`。
+
+## 后台 IPv6 自动放行与假隧道自愈（2026-12-28 新增，`V6Allow.java`）
+
+背景：Wi-Fi 重连或约 24h 后 Android 的临时隐私 IPv6（`scope global temporary`）会换地址。校园网网关只放行已登记的源 IPv6，新地址未放行时 usque 拨号 `2606:4700:104::2:443` 的 H3/H2 均 8s 超时（`ALL_TRANSPORTS_FAILED`），单纯拉起 usque 让无障碍点「重试」会陷入死循环（2026-12-28 14:35–14:39 真机复现）。
+
+实现：`V6Allow.java`（独立后台守护线程 `cf-v6allow`，由常驻前台服务 `WatchService` 启动/驱动，开关 `Prefs.v6allow` 默认开）：
+
+1. **预放行（每 20s 或网络回调 `nudge`）**：仅在校园网名单 SSID（或无 SSID 但有教育网 IPv6 默认路由）且 IPv6 默认路由存在时工作。取当前真实源 IPv6（无 VPN 用绑定 Wi-Fi 的 UDP `connect()` 读 `getLocalAddress()`；有 VPN 用 `curl --interface <wlan> -6 .../cdn-cgi/trace` 且校验 `warp!=on` 取 `ip=`），与 `lastAllowedV6` 不同则先测端点 443，不通且门户账号在线时自动免密 `GET /1.htm?mv6=<IPv6>&url=`（最多试 3 个候选，临时地址优先），复测 443 通过记入 `lastAllowedV6`。同地址失败冷却 90s；已放行地址每 5 分钟复核一次。
+2. **门户 HTTP 不踩 VPN EPERM**：`portalHttpGet` 优先走 `curl --interface <iface>`（SO_BINDTODEVICE 走 `ip rule` 无 UID 限制的 oif 规则）访问 `http://192.168.100.200`（自动回退网关门户），绕开 VPN 存在时 Java `wifi.openConnection` 在 `getResponseCode()` 阶段抛 `SocketException: Binding socket ... EPERM` 的问题。无需先断开健康 VPN 即可放行，不跳浏览器。
+3. **假隧道自愈**：`tun0` 存在超 20s 且连续 2 次（间隔 ≥12s）trace 非 `warp=on` 时触发（`BUSY` 单飞，`WatchService` 见 `V6Allow.isBusy()` 暂停普通拉起）：设 `pausedForRepairUntil` + `AutoClickService.repairUntil/disconnectRequestUntil` 受控窗口（无障碍只点「断开」），并发 usque 自带 `SHORTCUT_DISCONNECT` intent（`MainActivity` 冷/热启动均处理）→ 轮询最长 18s 确认 `vpnActive=false` → 纯 Wi-Fi 下探测/`mv6` 放行 IPv6 → 发 `SHORTCUT_CONNECT` + 拉起 usque UI → 轮询 28s 以实测 `warp=on` 验收。手动「修复 usque」期间（`pausedForRepairUntil` 未到）后台自动让路。
+4. **未连隧道兜底**：`Prefs.auto` 开启下校园网持续 ≥45s 无隧道且距上次自愈冷却（120s）已过，自动先放行 IPv6 再触发 `SHORTCUT_CONNECT` 重连。门户离线仅发 10 分钟冷却通知（渠道 `cf_v6allow`），不弹网页。
+
+真机验证（2026-12-28，`adb install -r` 保留数据与无障碍授权）：
+- 完整自愈链路（`cf_v6heal` 强制测试）：从触发断开到重连恢复 `warp=on` 实测 **2.1 秒**（`14:48:54.53` 触发 → 1s 内 usque 断开、受控窗口未误点重试 → IPv6 443 复测通过 → 重连 `warp=on` 出口 `104.28.208.134`）。
+- VPN 开启下强制 `mv6` 闭环（`cf_v6bind`）：修复 Java `openConnection` EPERM 后，走 `iface-tools` 精准绑定当前真实临时地址 `2001:da8:a012:389:a741:2e3d:4d94:5df2`，0.4s 内 443 复测通过，且健康隧道保持 `warp=on` 不中断。
+- adb 手动触发命令（可选排障）：`adb shell am start --activity-clear-top -n cn.campusfree.newui/.MainActivity --ez cf_v6check true`（检测）、`--ez cf_v6bind true`（强制 mv6 测试）、`--ez cf_v6heal true`（完整自愈）。日志 tag `CampusFree` 过滤 `IPv6 放行`。
+- 产物：`newapp/CampusFree-newui-v2.0.apk`（148,690 B，SHA256 `d275670a53892104a8ee7693cec5749e613f7c36a59c82d5531586ae91c8cf51`），已同步 `newapp/` 与 `dist/`。

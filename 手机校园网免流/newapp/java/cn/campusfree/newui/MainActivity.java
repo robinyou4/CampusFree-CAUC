@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
         buildWeb();
         readTabExtra(getIntent());
         if (Prefs.auto(this) || Prefs.keepalive(this)) startWatcher();
+        handleV6AllowExtra(getIntent());
         ensurePermissions();
     }
 
@@ -109,7 +110,19 @@ public class MainActivity extends Activity {
         setIntent(intent);
         enableWebDebugIfRequested(intent);
         readTabExtra(intent);
+        handleV6AllowExtra(intent);
         syncUi();
+    }
+
+    /** 显式 adb extra（cf_v6check / cf_v6bind / cf_v6heal）触发一次后台 IPv6 放行或自愈自测。 */
+    private void handleV6AllowExtra(Intent it) {
+        if (it == null) return;
+        boolean heal = it.getBooleanExtra("cf_v6heal", false);
+        boolean bind = it.getBooleanExtra("cf_v6bind", false);
+        boolean check = it.getBooleanExtra("cf_v6check", false);
+        if (heal || bind || check) {
+            V6Allow.requestDebugRun(this, heal, bind || !check);
+        }
     }
 
     /** 仅当显式传入 cf_debug=true（adb 调试用）时打开 WebView 调试；正常启动/切换都会复位为关闭。 */

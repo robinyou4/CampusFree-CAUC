@@ -36,6 +36,15 @@ public final class Prefs {
         sp(c).edit().putBoolean("keepalive", v).apply();
     }
 
+    /** 后台 IPv6 自动放行（临时地址轮换自动 mv6 绑定 + 假隧道自愈）开关：默认开启。 */
+    public static boolean v6allow(Context c) {
+        return sp(c).getBoolean("v6allow", true);
+    }
+
+    public static void setV6allow(Context c, boolean v) {
+        sp(c).edit().putBoolean("v6allow", v).apply();
+    }
+
     /** 上次因门户掉线发出提醒的时间戳（ms），用于跨进程重启仍保持冷却。 */
     public static long kaLastAlertTs(Context c) {
         return sp(c).getLong("ka_last_alert_ts", 0L);

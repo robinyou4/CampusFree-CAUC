@@ -66,11 +66,13 @@ public class WatchService extends Service {
         }
         LogBuf.add("自动连接服务已启动");
         KeepAlive.start(this);
+        V6Allow.start(this);
         schedule();
     }
 
     private void schedule() {
         KeepAlive.nudge();
+        V6Allow.nudge();
         if (h == null || pending == null) return;
         h.removeCallbacks(pending);
         h.postDelayed(pending, 1200);
@@ -79,6 +81,7 @@ public class WatchService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         KeepAlive.start(this);
+        if (!V6Allow.running) V6Allow.start(this);
         schedule();
         return START_STICKY;
     }
@@ -87,6 +90,7 @@ public class WatchService extends Service {
     public void onDestroy() {
         running = false;
         if (!Prefs.keepalive(this)) KeepAlive.stop();
+        V6Allow.stop();
         try { if (h != null && pending != null) h.removeCallbacks(pending); } catch (Throwable ignored) {}
         try {
             if (cb != null && NetState.cm(this) != null) NetState.cm(this).unregisterNetworkCallback(cb);
@@ -123,6 +127,7 @@ public class WatchService extends Service {
                 return;
             }
             if (!auto) return;
+            if (V6Allow.isBusy()) return; // 后台 IPv6 放行/假隧道自愈进行中，让出控制权避免抢着拉起
             if (android.os.SystemClock.elapsedRealtime() < pausedForRepairUntil) return;
             if (campus && !vpn) {
                 long now = System.currentTimeMillis();
