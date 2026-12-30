@@ -475,6 +475,8 @@ def snapshot_counters(cfg, wlan_ip):
         "flow": counters["flow"],
         "actdf": counters["actdf"],
         "actuf": counters["actuf"],
+        "online_time": str(d.get("stime", "") or ""),
+        "time_long": "",
         "counters": counters,
     }
     try:
@@ -483,8 +485,10 @@ def snapshot_counters(cfg, wlan_ip):
             item = od["list"][0]
             snap["uplink_bytes"] = int(item.get("uplink_bytes", 0))
             snap["downlink_bytes"] = int(item.get("downlink_bytes", 0))
-            snap["online_time"] = item.get("online_time", "")
-            snap["time_long"] = item.get("time_long", "")
+            if item.get("online_time"):
+                snap["online_time"] = item.get("online_time", "")
+            if item.get("time_long"):
+                snap["time_long"] = item.get("time_long", "")
     except Exception:
         pass
     return snap
@@ -548,6 +552,71 @@ def sleep_with_heartbeat(seconds, step="sleep"):
         time.sleep(min(20.0, rem))
 
 
+def is_system_context():
+    prof = os.environ.get("USERPROFILE", "")
+    return "systemprofile" in prof.lower() or os.environ.get("USERNAME", "").upper() == "SYSTEM"
+
+
+def run_silent_relogin(autologin_exe, timeout=240):
+    """以真实登录用户的交互身份运行 --silent 自动重登。
+
+    凭据文件用用户 DPAPI (CryptProtectData) 加密；守护在 SYSTEM 下直接运行 exe 时
+    CryptUnprotectData 找不到用户 Protect 目录而报「系统找不到指定的路径」(exit=3)。
+    因此 SYSTEM 下通过一次性计划任务 (LogonType Interactive) 在用户会话中拉起，跑完即注销任务。
+    """
+    if not is_system_context():
+        p = run_cmd([autologin_exe, "--silent"], timeout=timeout, env=user_profile_env())
+        return p.returncode, p.stdout.decode("utf-8", errors="ignore")[-300:]
+
+    workdir = os.path.dirname(os.path.abspath(autologin_exe))
+    # 编码为 UTF-16LE Base64 传给 powershell -EncodedCommand，彻底规避中文路径与引号转义问题
+    ps = r"""
+$ErrorActionPreference = 'Stop'
+$exe = '__EXE__'
+$workdir = '__DIR__'
+$tn = 'CAUC_KeepAlive_Relogin_Once'
+try {
+    Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+    $user = '__FALLBACK_USER__'
+    if (-not $user) { $user = (Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 10 -ErrorAction SilentlyContinue).UserName }
+    $act = New-ScheduledTaskAction -Execute $exe -Argument '--silent' -WorkingDirectory $workdir
+    $trg = New-ScheduledTaskTrigger -Once -At (Get-Date).AddDays(1)
+    $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $pri -Settings $set -Force | Out-Null
+    Start-ScheduledTask -TaskName $tn
+    $deadline = (Get-Date).AddSeconds(__TIMEOUT__)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 3
+        $st = (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue).State
+        if ($st -ne 'Running') { break }
+    }
+    $info = Get-ScheduledTask -TaskName $tn | Get-ScheduledTaskInfo
+    $rc = $info.LastTaskResult
+    Write-Output ("LAST_TASK_RESULT=" + $rc)
+    Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+    exit 0
+} catch {
+    Write-Output ("RELOGIN_ERR=" + $_.Exception.Message)
+    Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+    exit 1
+}
+""".replace("__EXE__", autologin_exe.replace("'", "''")).replace("__DIR__", workdir.replace("'", "''")).replace("__TIMEOUT__", str(int(timeout)))
+
+    import base64
+    # 兜底用户名：从 profile 路径推最后一段
+    prof = detect_user_profile()
+    fallback_user = os.path.basename(prof.rstrip("\\")) if prof else ""
+    ps = ps.replace("__FALLBACK_USER__", fallback_user.replace("'", "''"))
+    enc = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+    p = run_cmd(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", enc], timeout=timeout + 20)
+    out = p.stdout.decode("utf-8", errors="ignore")
+    m = re.search(r"LAST_TASK_RESULT=(\d+)", out)
+    if m:
+        return int(m.group(1)), out[-300:]
+    return (p.returncode or 1), out[-300:].strip()
+
+
 def daemon_loop():
     kernel32 = ctypes.windll.kernel32
     kernel32.CreateMutexW.restype = wintypes.HANDLE
@@ -574,6 +643,7 @@ def daemon_loop():
     try:
         while True:
             loop_start = time.time()
+            used = []
             try:
                 # 每轮重新读取配置，修改 interval_sec 等参数下一轮自动生效
                 cfg = load_cfg()
@@ -582,26 +652,41 @@ def daemon_loop():
                 ssid = get_ssid()
                 expected_ssid = cfg.get("wifi_ssid", "CAUC-DORM")
                 if ssid != expected_ssid:
-                    heartbeat("idle_" + (ssid or "none"))
-                    if state.get("last_ssid_note") != ssid or (time.time() - float(state.get("last_ssid_note_ts", 0))) > 900:
-                        log("当前未连接到 %s（检测 ssid=%r），进入静默休眠" % (expected_ssid, ssid))
-                        state["last_ssid_note"] = ssid
-                        state["last_ssid_note_ts"] = time.time()
-                        save_state(state)
-                    sleep_with_heartbeat(int(cfg.get("interval_sec", 120)), "sleep_idle")
-                    continue
+                    # Wi-Fi 闪断重连或 wlanapi 偶发返回空：3 秒后复查一次再判定，避免误休眠
+                    time.sleep(3)
+                    ssid2 = get_ssid()
+                    if ssid2 == expected_ssid:
+                        ssid = ssid2
+                    else:
+                        ssid = ssid2 if ssid2 else ssid
+                        heartbeat("idle_" + (ssid or "none"))
+                        if state.get("last_ssid_note") != ssid or (time.time() - float(state.get("last_ssid_note_ts", 0))) > 900:
+                            log("当前未连接到 %s（检测 ssid=%r），20 秒后重试（短轮询防漏保活）" % (expected_ssid, ssid))
+                            state["last_ssid_note"] = ssid
+                            state["last_ssid_note_ts"] = time.time()
+                            save_state(state)
+                        sleep_with_heartbeat(20, "sleep_idle")
+                        continue
 
                 heartbeat("wlan_ip")
                 wlan_ip = get_wlan_source_ip(cfg["portal_host"])
                 if not wlan_ip:
-                    log("校园网 SSID 已连接，但未获取到 WLAN IPv4，60 秒后重试")
-                    time.sleep(60)
+                    log("校园网 SSID 已连接，但未获取到 WLAN IPv4，30 秒后重试")
+                    sleep_with_heartbeat(30, "no_ip")
                     continue
 
-                if time.time() - route_cache_ts > 600 or not route_cache:
+                # 路由缓存仅缓存 True；False 不缓存超过一轮，防止瞬时查不到路由导致整轮不发包
+                need_route_check = (time.time() - route_cache_ts > 600) or (not route_cache) or any(
+                    not route_cache.get(ip, False) for ip in cfg["target_ips"]
+                )
+                if need_route_check:
                     heartbeat("route_check")
                     for ip in cfg["target_ips"]:
-                        route_cache[ip] = is_route_on_wlan(ip)
+                        ok = is_route_on_wlan(ip)
+                        if ok:
+                            route_cache[ip] = True
+                        else:
+                            route_cache.pop(ip, None)
                     route_cache_ts = time.time()
 
                 if time.time() - warp_check_ts > 1800:
@@ -662,21 +747,31 @@ def daemon_loop():
                     elif elapsed < cooldown:
                         log("检测到掉线，距上次重登 %.0fs（冷却 %ds），暂不重复重登" % (elapsed, cooldown))
                     elif os.path.exists(cfg["autologin_exe"]):
-                        log("检测到掉线，启动静默自动重登：%s --silent" % cfg["autologin_exe"])
+                        log("检测到掉线，启动静默自动重登（用户交互身份）：%s --silent" % cfg["autologin_exe"])
                         state["last_relogin_ts"] = time.time()
                         save_state(state)
                         try:
                             heartbeat("relogin")
-                            p = run_cmd([cfg["autologin_exe"], "--silent"], timeout=240, env=user_profile_env())
-                            tail = p.stdout.decode("utf-8", errors="ignore")[-300:].replace("\r", " ").replace("\n", " ")
-                            log("静默重登结束 exit=%s 尾部输出=%s" % (p.returncode, tail))
+                            rc, raw_tail = run_silent_relogin(cfg["autologin_exe"], timeout=240)
+                            tail = raw_tail.replace("\r", " ").replace("\n", " ")
+                            log("静默重登结束 exit=%s 尾部输出=%s" % (rc, tail))
+                            # 重登后立即复查门户状态，拿到最新上线时间
+                            try:
+                                s2 = snapshot_counters(cfg, wlan_ip)
+                                log("重登后复查 在线=%s 上线时间=%s flow=%s" % (s2["online"], s2.get("online_time", ""), s2.get("flow", -1)))
+                            except Exception as e:
+                                log("重登后复查状态接口异常：%r" % (e,))
                         except Exception as e:
                             log("静默重登执行异常：%r" % (e,))
                 heartbeat("sleep")
             except Exception as e:
                 log("主循环异常：%r" % (e,))
 
-            sleep_s = max(10, int(cfg.get("interval_sec", 120)) - (time.time() - loop_start))
+            # 若本轮一个保活包都没发出去（如路由暂缺），缩短睡眠时间尽快补发
+            base_sleep = int(cfg.get("interval_sec", 120))
+            if not used:
+                base_sleep = min(base_sleep, 60)
+            sleep_s = max(10, base_sleep - (time.time() - loop_start))
             sleep_with_heartbeat(sleep_s, "sleep")
     finally:
         try:
