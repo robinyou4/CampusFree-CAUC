@@ -4,8 +4,11 @@
         "202.113.32.50"
     ],
     "http_ips": [],
-    "interval_sec": 600,
+    "interval_sec": 180,
     "wifi_ssid": "CAUC-DORM",
+    "auto_reconnect_wifi": true,
+    "wifi_reconnect_cooldown_sec": 60,
+    "wifi_interface": "",
     "portal_host": "192.168.100.200",
     "auto_relogin": true,
     "relogin_cooldown_sec": 240,

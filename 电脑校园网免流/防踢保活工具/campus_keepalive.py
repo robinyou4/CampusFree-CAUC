@@ -37,6 +37,9 @@ DEFAULT_CFG = {
     "http_ips": ["202.113.32.50"],
     "interval_sec": 120,
     "wifi_ssid": "CAUC-DORM",
+    "auto_reconnect_wifi": True,
+    "wifi_reconnect_cooldown_sec": 60,
+    "wifi_interface": "",
     "portal_host": "192.168.100.200",
     "auto_relogin": True,
     "relogin_cooldown_sec": 240,
@@ -318,6 +321,41 @@ def get_ssid():
         return m.group(1) if m else ""
     except Exception:
         return ""
+
+
+def try_reconnect_wifi(expected_ssid, cfg, state):
+    """无线网卡未关联任何 Wi-Fi（ssid 探测为空）时，节流发起一次 netsh wlan connect 拉回校园网。
+
+    典型场景：WLAN AutoConfig 的“受限连接自动恢复”（事件 4003）把网卡禁用再启用后，
+    Windows 不会自动连回 CAUC-DORM，网卡空挂直到手动连接。
+    """
+    if not cfg.get("auto_reconnect_wifi", True):
+        return False
+    cooldown = int(cfg.get("wifi_reconnect_cooldown_sec", 60))
+    if time.time() - float(state.get("last_wifi_reconnect_ts", 0)) < cooldown:
+        return False
+    args = [
+        "netsh.exe", "wlan", "connect",
+        "name=%s" % expected_ssid,
+        "ssid=%s" % expected_ssid,
+    ]
+    iface = str(cfg.get("wifi_interface") or "").strip()
+    if iface:
+        args.append("interface=%s" % iface)
+    state["last_wifi_reconnect_ts"] = time.time()
+    save_state(state)
+    try:
+        p = run_cmd(args, timeout=12)
+        raw = p.stdout or b""
+        out = raw.decode("gbk", errors="ignore").strip()
+        if not out:
+            out = raw.decode("utf-8", errors="ignore").strip()
+        tail = " ".join(out.split())
+        log("检测到未连接任何 Wi-Fi，已尝试自动回连 %s（exit=%s %s）" % (expected_ssid, p.returncode, tail[:120]))
+        return True
+    except Exception as e:
+        log("自动回连 %s 异常：%r" % (expected_ssid, e))
+        return False
 
 
 def get_wlan_source_ip(portal_host):
@@ -659,14 +697,26 @@ def daemon_loop():
                         ssid = ssid2
                     else:
                         ssid = ssid2 if ssid2 else ssid
-                        heartbeat("idle_" + (ssid or "none"))
-                        if state.get("last_ssid_note") != ssid or (time.time() - float(state.get("last_ssid_note_ts", 0))) > 900:
-                            log("当前未连接到 %s（检测 ssid=%r），20 秒后重试（短轮询防漏保活）" % (expected_ssid, ssid))
-                            state["last_ssid_note"] = ssid
-                            state["last_ssid_note_ts"] = time.time()
-                            save_state(state)
-                        sleep_with_heartbeat(20, "sleep_idle")
-                        continue
+                        if not ssid:
+                            # 未关联任何 Wi-Fi（如 WLAN AutoConfig 受限连接自动恢复重置网卡后空挂）：
+                            # 节流自动回连校园网，连上则本轮直接继续保活
+                            if try_reconnect_wifi(expected_ssid, cfg, state):
+                                time.sleep(6)
+                                ssid4 = get_ssid()
+                                if ssid4 == expected_ssid:
+                                    log("自动回连 %s 成功，立即恢复保活" % expected_ssid)
+                                    ssid = ssid4
+                                elif ssid4:
+                                    ssid = ssid4
+                        if ssid != expected_ssid:
+                            heartbeat("idle_" + (ssid or "none"))
+                            if state.get("last_ssid_note") != ssid or (time.time() - float(state.get("last_ssid_note_ts", 0))) > 900:
+                                log("当前未连接到 %s（检测 ssid=%r），20 秒后重试（短轮询防漏保活）" % (expected_ssid, ssid))
+                                state["last_ssid_note"] = ssid
+                                state["last_ssid_note_ts"] = time.time()
+                                save_state(state)
+                            sleep_with_heartbeat(20, "sleep_idle")
+                            continue
 
                 heartbeat("wlan_ip")
                 wlan_ip = get_wlan_source_ip(cfg["portal_host"])
